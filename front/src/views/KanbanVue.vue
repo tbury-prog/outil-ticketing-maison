@@ -4,6 +4,7 @@ import { onMounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { messageErreur } from '@/api/client'
 import ChampRecherche from '@/components/communs/ChampRecherche.vue'
+import FenetreModale from '@/components/communs/FenetreModale.vue'
 import PastilleStatut from '@/components/communs/PastilleStatut.vue'
 import CarteTicket from '@/components/tickets/CarteTicket.vue'
 import FenetreRefus from '@/components/tickets/FenetreRefus.vue'
@@ -24,6 +25,11 @@ const notifications = useNotificationsStore()
 const creation = ref(false)
 /** Dépôt dans « Refusé » en attente du commentaire public. */
 const refusEnAttente = ref<{ ticket: Ticket; index: number } | null>(null)
+/** Une carte est en cours de glisser-déposer : la poubelle est affichée (admins, § 6.7). */
+const glisse = ref(false)
+/** Liste de la poubelle : la carte déposée y reste le temps de la confirmation. */
+const poubelle = ref<Ticket[]>([])
+const suppressionEnAttente = ref<Ticket | null>(null)
 
 async function charger(): Promise<void> {
 	try {
@@ -80,6 +86,34 @@ async function confirmerRefus(commentaire: string): Promise<void> {
 
 function annulerRefus(): void {
 	refusEnAttente.value = null
+	kanban.annuler()
+}
+
+function commencerGlisser(): void {
+	kanban.memoriser()
+	glisse.value = true
+}
+
+function surDepotPoubelle(evenement: EvenementChangement): void {
+	if (evenement.added) suppressionEnAttente.value = evenement.added.element
+}
+
+async function confirmerSuppression(): Promise<void> {
+	const ticket = suppressionEnAttente.value
+	suppressionEnAttente.value = null
+	poubelle.value = []
+	if (!ticket) return
+	try {
+		await kanban.supprimer(ticket)
+		notifications.succes(`Ticket ${ticket.reference} supprimé.`)
+	} catch (erreur) {
+		notifications.erreur(`Suppression annulée : ${messageErreur(erreur)}`)
+	}
+}
+
+function annulerSuppression(): void {
+	suppressionEnAttente.value = null
+	poubelle.value = []
 	kanban.annuler()
 }
 
@@ -181,7 +215,8 @@ function choisirApplication(code: string | null): void {
 					:disabled="!session.peutModifier"
 					:animation="150"
 					ghost-class="fantome"
-					@start="kanban.memoriser()"
+					@start="commencerGlisser"
+					@end="glisse = false"
 					@change="surChangement(s.code, $event)"
 				>
 					<template #item="{ element }">
@@ -203,6 +238,53 @@ function choisirApplication(code: string | null): void {
 				</button>
 			</section>
 		</div>
+
+		<!-- Poubelle : visible seulement pendant un glisser-déposer, pour les admins. -->
+		<draggable
+			v-if="session.estAdmin"
+			:list="poubelle"
+			item-key="reference"
+			:group="{ name: 'tickets', pull: false, put: true }"
+			class="poubelle"
+			:class="{ visible: glisse }"
+			ghost-class="fantome"
+			:aria-hidden="!glisse"
+			@change="surDepotPoubelle"
+		>
+			<template #header>
+				<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</svg>
+				<span>Déposer ici pour supprimer</span>
+			</template>
+			<template #item="{ element }">
+				<span class="dans-poubelle">{{ element.reference }}</span>
+			</template>
+		</draggable>
+
+		<FenetreModale
+			v-if="suppressionEnAttente"
+			:titre="`Supprimer ${suppressionEnAttente.reference} ?`"
+			@fermer="annulerSuppression"
+		>
+			<p class="confirmation">
+				« {{ suppressionEnAttente.titre }} » disparaîtra du Kanban, de la liste, des
+				statistiques et des exports. Son historique est conservé.
+			</p>
+			<div class="actions pied">
+				<button type="button" class="bouton" @click="annulerSuppression">Annuler</button>
+				<button type="button" class="bouton bouton-danger" @click="confirmerSuppression">
+					Supprimer
+				</button>
+			</div>
+		</FenetreModale>
 
 		<FormulaireTicket
 			v-if="creation"
@@ -286,5 +368,57 @@ function choisirApplication(code: string | null): void {
 }
 .voir-tout:hover {
 	text-decoration: underline;
+}
+.poubelle {
+	position: fixed;
+	bottom: 24px;
+	left: 24px;
+	z-index: 40;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 260px;
+	min-height: 84px;
+	padding: 0 20px;
+	border: 2px dashed var(--danger);
+	border-radius: var(--rayon-panneau);
+	background: var(--danger-fond);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+	color: var(--danger);
+	font-weight: 600;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(16px);
+	transition:
+		opacity 0.15s,
+		transform 0.15s,
+		background-color 0.15s;
+}
+.poubelle.visible {
+	opacity: 1;
+	pointer-events: auto;
+	transform: none;
+}
+/* Carte au-dessus de la poubelle : la carte fantôme y est insérée. */
+.poubelle:has(.fantome) {
+	background: var(--danger);
+	color: #fff;
+	transform: scale(1.04);
+}
+/* La carte fantôme (li venu d'une colonne) et les cartes déposées restent invisibles. */
+.poubelle > li,
+.dans-poubelle {
+	display: none;
+}
+.poubelle svg {
+	flex-shrink: 0;
+}
+.confirmation {
+	margin: 0;
+	line-height: 1.5;
+}
+.pied {
+	justify-content: flex-end;
+	margin-top: 20px;
 }
 </style>

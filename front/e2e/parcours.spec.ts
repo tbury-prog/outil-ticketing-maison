@@ -142,3 +142,41 @@ test.describe('colonne Refusé', () => {
 		await expect(colonne(page, 'Refusé').locator('a.carte', { hasText: titre })).toBeVisible()
 	})
 })
+
+test.describe('poubelle', () => {
+	test('glisser une carte dans la poubelle demande confirmation, et Annuler la remet en place', async ({
+		page,
+	}) => {
+		const titre = `Poubelle E2E ${Date.now()}`
+		await seConnecter(page)
+
+		await page.getByRole('button', { name: '+ Nouveau ticket' }).click()
+		const fenetre = page.getByRole('dialog', { name: 'Nouveau ticket' })
+		await fenetre.getByLabel('Titre').fill(titre)
+		await fenetre.getByRole('button', { name: 'Créer le ticket' }).click()
+		const carte = colonne(page, 'À faire').locator('a.carte', { hasText: titre })
+		await expect(carte).toBeVisible()
+		const reference = (await carte.locator('.reference').innerText()).trim()
+
+		// La poubelle n'apparaît que pendant le glisser-déposer.
+		const poubelle = page.locator('.poubelle')
+		await expect(poubelle).not.toHaveClass(/visible/)
+
+		// Annuler : la carte revient dans « À faire ».
+		await glisser(page, carte, poubelle)
+		const confirmation = page.getByRole('dialog', { name: `Supprimer ${reference} ?` })
+		await expect(confirmation).toBeVisible()
+		await confirmation.getByRole('button', { name: 'Annuler' }).click()
+		await expect(carte).toBeVisible()
+		await expect(poubelle).not.toHaveClass(/visible/)
+
+		// Confirmer : la carte disparaît, même après rechargement.
+		await glisser(page, carte, poubelle)
+		await confirmation.getByRole('button', { name: 'Supprimer' }).click()
+		await expect(page.getByRole('status')).toContainText(`Ticket ${reference} supprimé.`)
+		await expect(page.locator('a.carte', { hasText: titre })).toHaveCount(0)
+		await page.reload()
+		await expect(colonne(page, 'À faire').locator('a.carte').first()).toBeVisible()
+		await expect(page.locator('a.carte', { hasText: titre })).toHaveCount(0)
+	})
+})

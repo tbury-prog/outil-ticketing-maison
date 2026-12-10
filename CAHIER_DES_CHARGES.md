@@ -770,3 +770,10 @@ Choix techniques à valider avec le tuteur :
    utile, plutôt que de modifier l'ancienne ; c'est impossible si le webhook est désactivé.
 10. **Stockage JSON :** MySQL réordonne les clés des colonnes JSON. La charge utile relue peut donc avoir ses clés
     dans un autre ordre ; la signature porte sur le corps réellement envoyé.
+
+### 18.6 Ajouts demandés après le lot 4 (10/12/2026)
+
+1. **Poubelle du Kanban :** pendant qu'une carte est glissée, une poubelle apparaît en bas à gauche de l'écran.
+   Y déposer la carte ouvre une confirmation : « Supprimer » fait la suppression logique (`DELETE /tickets/{ref}`,
+   § 6.7), « Annuler » remet la carte à sa place. La poubelle n'est affichée qu'aux admins, seuls autorisés à
+   supprimer un ticket.

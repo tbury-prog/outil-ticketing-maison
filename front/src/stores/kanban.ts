@@ -193,6 +193,23 @@ export const useKanbanStore = defineStore('kanban', () => {
 		}
 	}
 
+	/**
+	 * La carte `ticket` a été déposée dans la poubelle (le glisser-déposer l'a
+	 * déjà retirée de sa colonne) et la suppression est confirmée : met à jour
+	 * les compteurs, puis appelle l'API ; annule tout en cas d'erreur.
+	 */
+	async function supprimer(ticket: Ticket): Promise<void> {
+		totaux[ticket.statut]--
+		estimations[ticket.statut] -= ticket.estimation_heures ?? 0
+		try {
+			await api.supprimer(ticket.reference)
+			instantane = null
+		} catch (erreur) {
+			annuler()
+			throw erreur
+		}
+	}
+
 	return {
 		colonnes,
 		totaux,
@@ -207,5 +224,6 @@ export const useKanbanStore = defineStore('kanban', () => {
 		memoriser,
 		annuler,
 		deplacer,
+		supprimer,
 	}
 })

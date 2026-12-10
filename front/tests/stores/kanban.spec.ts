@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/api/tickets'
-import type { deplacer, lister } from '@/api/tickets'
+import type { deplacer, lister, supprimer } from '@/api/tickets'
 import { positionCible, useKanbanStore } from '@/stores/kanban'
 import type { Page, StatutTicket, Ticket } from '@/types/api'
 import { unTicket } from '../fabriques'
@@ -9,6 +9,7 @@ import { unTicket } from '../fabriques'
 vi.mock('@/api/tickets', () => ({
 	lister: vi.fn<typeof lister>(),
 	deplacer: vi.fn<typeof deplacer>(),
+	supprimer: vi.fn<typeof supprimer>(),
 }))
 
 function page(tickets: Ticket[], estimation = 0): Page<Ticket> {
@@ -155,6 +156,35 @@ describe('store du Kanban', () => {
 			await kanban.deplacer(carte, 'refuse', 0, 'Doublon')
 
 			expect(api.deplacer).toHaveBeenCalledWith(carte.reference, 'refuse', 0, 'Doublon')
+		})
+
+		/** Simule vuedraggable : la carte quitte « À faire » pour la poubelle. */
+		function glisserDansLaPoubelle(): void {
+			kanban.memoriser()
+			kanban.colonnes.a_faire.splice(0, 1)
+		}
+
+		it('supprime une carte déposée dans la poubelle et met à jour les compteurs', async () => {
+			vi.mocked(api.supprimer).mockResolvedValue()
+			glisserDansLaPoubelle()
+
+			await kanban.supprimer(carte)
+
+			expect(api.supprimer).toHaveBeenCalledWith(carte.reference)
+			expect(kanban.colonnes.a_faire).toEqual([])
+			expect(kanban.totaux.a_faire).toBe(0)
+			expect(kanban.estimations.a_faire).toBe(0)
+		})
+
+		it('remet la carte en place si la suppression est refusée', async () => {
+			vi.mocked(api.supprimer).mockRejectedValue(new Error('interdit'))
+			glisserDansLaPoubelle()
+
+			await expect(kanban.supprimer(carte)).rejects.toThrow('interdit')
+
+			expect(kanban.colonnes.a_faire).toEqual([carte])
+			expect(kanban.totaux.a_faire).toBe(1)
+			expect(kanban.estimations.a_faire).toBe(2)
 		})
 
 		it('annule un dépôt (refus abandonné)', () => {
