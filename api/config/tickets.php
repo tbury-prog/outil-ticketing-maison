@@ -14,6 +14,12 @@ return [
     */
     'fuseau' => env('TICKETS_FUSEAU', 'Europe/Paris'),
 
+    /*
+    | Webhooks : URL en http:// acceptées (développement). En production, seul
+    | https:// est accepté. Par défaut : vrai en environnement local uniquement.
+    */
+    'webhooks_http_autorise' => (bool) env('WEBHOOKS_HTTP_AUTORISE', env('APP_ENV') === 'local'),
+
     /* Pagination de l'API (§ 8.1). */
     'pagination' => [
         'par_defaut' => 50,
