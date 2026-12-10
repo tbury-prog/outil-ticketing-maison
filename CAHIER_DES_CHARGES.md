@@ -629,3 +629,40 @@ Chaque lot se termine par des tests verts et une démonstration.
 4. Faut-il un rôle « lecteur » pour d'autres personnes que le patron ?
 5. Les guides touristiques auront-ils eux aussi un formulaire de demande (service « Guides ») dès la V1 ?
 6. Le compte GitHub qui porte le dépôt : idéalement une organisation de l'entreprise plutôt qu'un compte personnel.
+
+## 18. Précisions apportées pendant le développement
+
+### 18.1 Lot 1 — décisions validées par Tom (10/12/2026)
+
+1. **SGBD :** MySQL 8 (réponse à la question ouverte n° 1, à confirmer avec le CRM de production).
+2. **Refus :** `PATCH /tickets/{ref}` et `PATCH /tickets/{ref}/position` acceptent un champ `commentaire_refus`,
+   obligatoire quand le statut passe à `refuse`. L'API crée le commentaire public et change le statut dans la même transaction.
+3. **Estimation :** « pas de 0,5 » signifie que l'estimation est un multiple de 0,5 h (0,5, 1, 1,5…). Toute autre valeur est refusée (422).
+4. **Commentaire d'un service :** le service peut envoyer `auteur_nom` (le nom du demandeur qui écrit).
+   À défaut, l'API reprend `demandeur_nom` du ticket, puis le nom du service.
+
+### 18.2 Lot 1 — choix techniques à valider avec le tuteur
+
+1. **Version de PHP :** le code reste compatible PHP 8.3 (plateforme Composer figée sur 8.3, Pest 4).
+2. **Suppression d'un commentaire :** route ajoutée `DELETE /tickets/{ref}/commentaires/{id}` (admin), nécessaire pour la règle du § 6.6.
+3. **`DELETE /applications/{code}` et `DELETE /categories/{id}`** désactivent (`active = false`) au lieu de supprimer :
+   des tickets peuvent y être rattachés.
+4. **Code et préfixe d'une application** non modifiables après création : le code sert d'identifiant dans les URL,
+   et changer le préfixe pourrait recréer une référence déjà attribuée.
+5. **Position dans le Kanban :** `position` est la valeur que prend le ticket dans la colonne cible ; les tickets de
+   cette colonne situés à cette position ou au-delà sont décalés d'un cran. Pour déposer une carte devant une autre,
+   le front envoie la position de cette autre carte (fonctionne même quand le Kanban est filtré).
+   Un ticket créé ou qui change de statut par `PATCH /tickets/{ref}` va en bas de sa colonne.
+6. **Historique :** la `position` (ordre visuel) et `termine_le` (déduit du statut) ne sont pas historisés.
+   Les valeurs sont enregistrées lisibles : code de l'application, « Catégorie › Sous-catégorie », nom de l'assigné.
+   Pour un commentaire, la ligne indique sa visibilité ; pour une suppression de commentaire, son texte.
+7. **Auteur « service » :** `createur_id` et `auteur_id` contiennent l'id de la clé d'API ; `auteur_nom` vaut « Service <nom> ».
+8. **Changement d'application :** si la catégorie actuelle n'appartient pas à la nouvelle application, l'API répond 422 :
+   il faut envoyer une nouvelle catégorie (ou `categorie_id: null`) dans la même requête.
+9. **Filtres de la liste :** `assigne=aucun` renvoie les tickets non assignés ; `categorie` inclut les sous-catégories ;
+   les filtres multiples s'écrivent `statut=a_faire,en_cours` ou `statut[]=a_faire&statut[]=en_cours`.
+10. **Payloads :** l'application est désignée par son code (`"application": "CRM"`), la catégorie et l'assigné par leur id
+    (`categorie_id`, `assigne_id`). La réponse à un service qui crée un ticket est réduite à `reference`, `statut`,
+    `statut_public` et `created_at` (§ 8.4).
+11. **Vue publique :** les commentaires de l'équipe sont signés « Équipe », ceux du demandeur portent son nom.
+    Le détail d'une demande ajoute la description. La liste est paginée comme les autres.
