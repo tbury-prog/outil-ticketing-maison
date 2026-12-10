@@ -1,7 +1,7 @@
 // État de la liste (§ 12.2) : filtres, tri, page et colonnes visibles, conservés
 // dans l'URL (pour partager un lien) et dans le localStorage (préférences).
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import type { ParametresListe } from '@/api/tickets'
+import type { ColonneExport, ParametresListe } from '@/api/tickets'
 import { STATUTS, STATUTS_OUVERTS } from '@/domaine/referentiel'
 import type { StatutTicket, TypeTicket } from '@/types/api'
 
@@ -136,4 +136,24 @@ export function parametresApi(etat: EtatListe, parPage: number): ParametresListe
 	if (etat.statut === 'ouverts') p.statut = [...STATUTS_OUVERTS]
 	else if (Array.isArray(etat.statut)) p.statut = etat.statut
 	return p
+}
+
+/** Colonnes de l'export correspondant aux colonnes affichées dans la liste. */
+const EXPORT_PAR_COLONNE: Record<CleColonne, ColonneExport[]> = {
+	application: ['application'],
+	// La liste affiche « Catégorie › Sous-catégorie » : l'export garde les deux colonnes du § 11.
+	categorie: ['categorie', 'sous_categorie'],
+	type: ['type'],
+	priorite: ['priorite'],
+	estimation: ['estimation'],
+	statut: ['statut'],
+	assigne: ['assigne'],
+	demandeur: ['demandeur'],
+	creation: ['creation'],
+}
+
+export function colonnesExport(etat: EtatListe): ColonneExport[] {
+	return COLONNES.filter((c) => !etat.masquees.includes(c.cle)).flatMap(
+		(c) => EXPORT_PAR_COLONNE[c.cle],
+	)
 }

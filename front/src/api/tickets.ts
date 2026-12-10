@@ -8,6 +8,7 @@ import type {
 	TypeTicket,
 	Visibilite,
 } from '@/types/api'
+import { isAxiosError } from 'axios'
 import { client } from './client'
 
 /** Filtres, tri et pagination de GET /tickets (§ 8.3). */
@@ -48,6 +49,53 @@ function nettoyer(parametres: ParametresListe): Record<string, unknown> {
 			([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0),
 		),
 	)
+}
+
+/** Colonnes de l'export Excel (§ 11) ; la référence et le titre sont toujours exportés. */
+export type ColonneExport =
+	| 'application'
+	| 'categorie'
+	| 'sous_categorie'
+	| 'type'
+	| 'priorite'
+	| 'estimation'
+	| 'statut'
+	| 'assigne'
+	| 'demandeur'
+	| 'source'
+	| 'creation'
+	| 'mise_a_jour'
+	| 'termine_le'
+	| 'description'
+
+/**
+ * GET /export.xlsx : mêmes filtres et même tri que la liste, sans pagination.
+ * Renvoie le fichier et le nom proposé par l'API (tickets_AAAA-MM-JJ.xlsx).
+ */
+export async function exporter(
+	parametres: ParametresListe,
+	colonnes: ColonneExport[],
+): Promise<{ fichier: Blob; nom: string }> {
+	const { page: _page, per_page: _parPage, ...filtres } = parametres
+	try {
+		const reponse = await client.get<Blob>('/export.xlsx', {
+			params: { ...nettoyer(filtres), colonnes: colonnes.join(',') },
+			responseType: 'blob',
+		})
+		const disposition = String(reponse.headers['content-disposition'] ?? '')
+		const nom = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'tickets.xlsx'
+		return { fichier: reponse.data, nom }
+	} catch (erreur) {
+		// En cas d'erreur, la réponse JSON arrive elle aussi sous forme de Blob.
+		if (isAxiosError(erreur) && erreur.response?.data instanceof Blob) {
+			try {
+				erreur.response.data = JSON.parse(await erreur.response.data.text())
+			} catch {
+				// Réponse illisible : on garde l'erreur d'origine.
+			}
+		}
+		throw erreur
+	}
 }
 
 export async function lister(parametres: ParametresListe): Promise<Page<Ticket>> {

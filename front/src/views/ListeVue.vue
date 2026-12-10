@@ -12,6 +12,7 @@ import FormulaireTicket from '@/components/tickets/FormulaireTicket.vue'
 import {
 	COLONNES,
 	type CleColonne,
+	colonnesExport,
 	type EtatListe,
 	type Regroupement,
 	depuisQuery,
@@ -20,6 +21,7 @@ import {
 	parametresApi,
 	versQuery,
 } from '@/composables/etatListe'
+import { enregistrerFichier } from '@/domaine/fichier'
 import { date, heures, nomCourt } from '@/domaine/format'
 import { STATUTS, TYPES, libellePriorite, statut as definitionStatut } from '@/domaine/referentiel'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -41,6 +43,7 @@ const tickets = ref<Ticket[]>([])
 const meta = ref<MetaPagination>({ page: 1, per_page: PAR_PAGE, total: 0, estimation_heures: 0 })
 const chargement = ref(false)
 const creation = ref(false)
+const exportEnCours = ref(false)
 
 const visible = (cle: CleColonne) => !etat.value.masquees.includes(cle)
 const nombrePages = computed(() => Math.max(1, Math.ceil(meta.value.total / meta.value.per_page)))
@@ -98,6 +101,22 @@ watch(
 	},
 	{ deep: true },
 )
+
+/** Export Excel (§ 11) : filtres, tri et colonnes affichés. */
+async function exporter(): Promise<void> {
+	exportEnCours.value = true
+	try {
+		const { fichier, nom } = await api.exporter(
+			parametresApi(etat.value, PAR_PAGE),
+			colonnesExport(etat.value),
+		)
+		enregistrerFichier(fichier, nom)
+	} catch (erreur) {
+		notifications.erreur(`Export impossible : ${messageErreur(erreur)}`)
+	} finally {
+		exportEnCours.value = false
+	}
+}
 
 /** Clic sur un en-tête : tri croissant, puis décroissant. */
 function trier(champ: string): void {
@@ -208,10 +227,24 @@ async function ticketCree(ticket: Ticket): Promise<void> {
 				<button
 					type="button"
 					class="bouton bouton-succes"
-					disabled
-					title="L'export Excel arrive au lot 3"
+					:disabled="exportEnCours"
+					:aria-busy="exportEnCours"
+					@click="exporter"
 				>
-					Exporter Excel
+					<svg
+						aria-hidden="true"
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
+					</svg>
+					{{ exportEnCours ? 'Export en cours…' : 'Exporter Excel' }}
 				</button>
 				<button
 					v-if="session.peutModifier"
@@ -363,7 +396,7 @@ async function ticketCree(ticket: Ticket): Promise<void> {
 					Suivant
 				</button>
 			</nav>
-			<span>L'export Excel reprend exactement les filtres affichés</span>
+			<span>L'export reprend exactement les colonnes et les filtres affichés</span>
 		</footer>
 
 		<FormulaireTicket
