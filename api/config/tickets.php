@@ -2,11 +2,11 @@
 
 return [
 
-    /*
-    | Nombre de requêtes autorisées par minute, par clé d'API (services) ou
-    | par utilisateur (interface équipe) — § 8.2.
-    */
+    /* Requêtes autorisées par minute et par clé d'API (services) — § 8.2. */
     'limite_debit' => (int) env('API_RATE_LIMIT', 60),
+
+    /* Requêtes autorisées par minute et par utilisateur de l'interface équipe. */
+    'limite_debit_equipe' => (int) env('API_RATE_LIMIT_EQUIPE', 600),
 
     /* Pagination de l'API (§ 8.1). */
     'pagination' => [
