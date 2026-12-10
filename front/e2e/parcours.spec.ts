@@ -25,8 +25,13 @@ async function glisser(page: Page, source: Locator, cible: Locator): Promise<voi
 	await page.mouse.move(depart.x + depart.width / 2 + 10, depart.y + depart.height / 2 + 10, {
 		steps: 5,
 	})
+	// Point de dépôt dans la partie visible de la colonne : le haut de la liste peut
+	// être sorti de l'écran après le défilement jusqu'à la carte.
+	const hauteurEcran = page.viewportSize()?.height ?? 900
+	const haut = Math.max(arrivee.y, 0)
+	const bas = Math.min(arrivee.y + arrivee.height, hauteurEcran)
 	const x = arrivee.x + arrivee.width / 2
-	const y = arrivee.y + Math.min(arrivee.height - 10, 40)
+	const y = haut + Math.min(40, (bas - haut) / 2)
 	// Pas d'environ 15 px, comme une vraie souris : un saut trop grand laisse la
 	// carte dans une colonne traversée (SortableJS ignore une cible en animation).
 	const distance = Math.hypot(x - depart.x, y - depart.y)
