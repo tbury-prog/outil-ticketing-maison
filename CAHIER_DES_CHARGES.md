@@ -777,3 +777,7 @@ Choix techniques à valider avec le tuteur :
    Y déposer la carte ouvre une confirmation : « Supprimer » fait la suppression logique (`DELETE /tickets/{ref}`,
    § 6.7), « Annuler » remet la carte à sa place. La poubelle n'est affichée qu'aux admins, seuls autorisés à
    supprimer un ticket.
+2. **Barre latérale repliable :** chaque entrée a une icône. Une languette sur le bord droit de la barre, en haut,
+   la replie (72 px, icônes seules, libellé en infobulle) ou la déplie ; le contenu prend la place libérée.
+   Le choix est retenu dans le navigateur. La barre reste visible pendant le défilement de la page. Sur mobile,
+   elle reste au-dessus du contenu, sans repli.
