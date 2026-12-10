@@ -53,3 +53,13 @@ it('crée un jeton en ligne de commande avec les abilities demandées', function
     $this->artisan('tickets:creer-jeton', ['source' => 'crm', '--ability' => ['tout']])->assertFailed();
     $this->artisan('tickets:creer-jeton', ['source' => 'inconnu'])->assertFailed();
 });
+
+it('applique à l\'équipe sa propre limite, distincte de celle des jetons', function () {
+    config(['tickets.limite_debit' => 2, 'tickets.limite_debit_equipe' => 4]);
+    connecte('membre');
+
+    foreach (range(1, 4) as $i) {
+        $this->getJson('/api/v1/applications')->assertOk();
+    }
+    $this->getJson('/api/v1/applications')->assertStatus(429);
+});

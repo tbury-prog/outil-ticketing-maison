@@ -32,15 +32,21 @@ class TicketController extends Controller
      * Liste des tickets.
      *
      * Filtres : application, statut (multiple), type, priorite, assigne (id ou « aucun »),
-     * categorie (inclut les sous-catégories), q, ouverts=1. Tri : sort=-created_at,priorite…
+     * categorie (inclut les sous-catégories), q, ouverts=1, termine_depuis=AAAA-MM-JJ.
+     * Tri : sort=-created_at,priorite… (aussi application, categorie, assigne, demandeur, reference).
+     * meta.estimation_heures : somme des estimations de tous les tickets filtrés (pas seulement de la page).
      */
     public function index(ListerTicketsRequest $request, FiltreTickets $filtre): TicketCollection
     {
-        $tickets = $filtre->requete($request->validated())
+        $requete = $filtre->requete($request->validated());
+        $estimation = (float) (clone $requete)->reorder()->sum('estimation_heures');
+
+        $tickets = $requete
             ->with(self::RELATIONS)
             ->paginate($request->integer('per_page', config('tickets.pagination.par_defaut')));
 
-        return new TicketCollection($tickets);
+        return (new TicketCollection($tickets))
+            ->additional(['meta' => ['estimation_heures' => round($estimation, 1)]]);
     }
 
     /**

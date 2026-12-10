@@ -666,3 +666,39 @@ Chaque lot se termine par des tests verts et une démonstration.
     `statut_public` et `created_at` (§ 8.4).
 11. **Vue publique :** les commentaires de l'équipe sont signés « Équipe », ceux du demandeur portent son nom.
     Le détail d'une demande ajoute la description. La liste est paginée comme les autres.
+
+### 18.3 Lot 2 — ajouts et décisions de l'interface équipe (10/12/2026)
+
+Validés par Tom :
+
+1. **Code du front en français** (noms de composants, de stores et de fonctions), comme le reste du projet.
+2. **Menu conforme au § 12.0** : « Espace équipe » (Kanban, Liste, Statistiques) puis « Administration »
+   (Paramètres, visible des admins seulement). Le bloc « Côté utilisateurs CRM » des maquettes n'est pas repris :
+   ces écrans vivent dans le CRM (lot 5).
+3. **Quatre ajouts à l'API** pour l'interface :
+   - `GET /utilisateurs` : membres actifs de l'équipe (`id`, `nom`, `initiales`), pour les listes « Assigné »
+     (réservé à l'équipe) ;
+   - filtre `termine_depuis=AAAA-MM-JJ` sur `GET /tickets` : les colonnes Fait et Refusé du Kanban n'affichent
+     que les 30 derniers jours, avec un bouton « Voir tout » ;
+   - `meta.estimation_heures` dans la réponse de `GET /tickets` : somme des estimations de tous les tickets filtrés
+     (pas seulement de la page), pour les en-têtes « X h estimées » ;
+   - tris liés `application`, `categorie` (par la catégorie parente puis la sous-catégorie), `assigne`
+     et `demandeur`, pour le regroupement de la liste.
+
+Choix techniques à valider avec le tuteur :
+
+4. **Limite de débit de l'équipe :** le § 8.2 fixe 60 requêtes par minute *par jeton* pour les services.
+   L'interface de l'équipe (session) charge le Kanban en une requête par colonne et dépassait cette limite :
+   elle a sa propre limite, 600 requêtes par minute et par utilisateur (`API_RATE_LIMIT_EQUIPE`).
+   Les requêtes non authentifiées restent limitées à 60 par minute et par adresse IP.
+5. **Demandeur d'un ticket créé par l'équipe :** pré-rempli avec le nom de la personne qui le crée (modifiable).
+6. **Bouton d'action principal du détail** selon le statut : « Passer à faire » (À trier), « Démarrer » (À faire),
+   « Passer en test » (En cours), « Marquer comme fait » (En test), « Rouvrir » (Fait, Refusé → À faire).
+7. **Refus par glisser-déposer :** déposer une carte dans « Refusé » ouvre une fenêtre qui demande le commentaire
+   public ; « Annuler » remet la carte à sa place. Tout déplacement est affiché tout de suite, puis annulé avec
+   un message si l'API le refuse.
+8. **Préférences de la liste :** filtres, tri, regroupement et colonnes masquées sont dans l'URL (lien partageable)
+   et mémorisés dans le navigateur (`localStorage`), sauf la recherche et la page.
+9. **Bouton « Exporter Excel »** présent mais désactivé jusqu'au lot 3.
+10. **En-têtes de sécurité** (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) posés par le serveur
+    de développement ; la politique CSP complète sera posée par le serveur de production au lot 6.

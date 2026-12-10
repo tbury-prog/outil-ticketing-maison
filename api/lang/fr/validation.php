@@ -7,6 +7,7 @@
 return [
     'array' => 'Le champ :attribute doit être une liste.',
     'boolean' => 'Le champ :attribute doit être vrai ou faux.',
+    'date_format' => 'Le champ :attribute doit respecter le format :format.',
     'email' => 'Le champ :attribute doit être une adresse e-mail valide.',
     'enum' => 'La valeur du champ :attribute est invalide.',
     'exists' => 'La valeur du champ :attribute est introuvable ou inactive.',

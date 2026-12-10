@@ -47,16 +47,19 @@ class AppServiceProvider extends ServiceProvider
 
     private function configurerLimitesDeDebit(): void
     {
-        // § 8.2 : N requêtes par minute et par jeton (ou par utilisateur pour l'équipe).
+        // § 8.2 : 60 requêtes par minute et par jeton pour les services. L'interface
+        // équipe (session) enchaîne beaucoup plus d'appels (Kanban : une requête par
+        // colonne) : elle a sa propre limite, plus large, par utilisateur.
         RateLimiter::for('api', function (Request $request) {
             $acteur = $request->user();
-            $cle = match (true) {
-                $acteur instanceof Service && $acteur->currentAccessToken() instanceof PersonalAccessToken => 'jeton:'.$acteur->currentAccessToken()->getKey(),
-                $acteur instanceof Utilisateur => 'utilisateur:'.$acteur->id,
-                default => 'ip:'.$request->ip(),
-            };
 
-            return Limit::perMinute(config('tickets.limite_debit'))->by($cle);
+            return match (true) {
+                $acteur instanceof Service && $acteur->currentAccessToken() instanceof PersonalAccessToken => Limit::perMinute(config('tickets.limite_debit'))
+                    ->by('jeton:'.$acteur->currentAccessToken()->getKey()),
+                $acteur instanceof Utilisateur => Limit::perMinute(config('tickets.limite_debit_equipe'))
+                    ->by('utilisateur:'.$acteur->id),
+                default => Limit::perMinute(config('tickets.limite_debit'))->by('ip:'.$request->ip()),
+            };
         });
 
         // Connexion de l'équipe : protège contre les essais de mots de passe en rafale.

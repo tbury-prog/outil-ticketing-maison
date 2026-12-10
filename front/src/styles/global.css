@@ -1,0 +1,218 @@
+/* Charte graphique (§ 12.0). */
+:root {
+	--fond: #f7f8fa;
+	--surface: #ffffff;
+	--bordure: #e5e7eb;
+	--texte: #111827;
+	--texte-2: #4b5563;
+	--texte-3: #6b7280;
+	--primaire: #2563eb;
+	--primaire-fonce: #1d4ed8;
+	--primaire-fond: #eff6ff;
+	--colonne: #eef0f3;
+	--succes: #047857;
+	--succes-fond: #ecfdf5;
+	--danger: #b91c1c;
+	--danger-fond: #fef2f2;
+	--rayon-champ: 8px;
+	--rayon-carte: 10px;
+	--rayon-panneau: 12px;
+	--ombre: 0 1px 2px rgb(17 24 39 / 6%);
+	font-family: 'Inter', system-ui, sans-serif;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--texte);
+	background: var(--fond);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	line-height: 1.25;
+}
+
+a {
+	color: var(--primaire);
+}
+
+:focus-visible {
+	outline: 2px solid var(--primaire);
+	outline-offset: 2px;
+}
+
+.visuellement-cache {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Boutons : zones cliquables d'au moins 40 px (§ 12.0, accessibilité). */
+.bouton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 40px;
+	padding: 0 16px;
+	border: 1px solid var(--bordure);
+	border-radius: var(--rayon-champ);
+	background: var(--surface);
+	color: var(--texte);
+	font: inherit;
+	font-weight: 500;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.bouton:hover:not(:disabled) {
+	background: #f3f4f6;
+}
+
+.bouton:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
+}
+
+.bouton-primaire {
+	border-color: var(--primaire);
+	background: var(--primaire);
+	color: #fff;
+	font-weight: 600;
+}
+
+.bouton-primaire:hover:not(:disabled) {
+	border-color: var(--primaire-fonce);
+	background: var(--primaire-fonce);
+}
+
+.bouton-succes {
+	border-color: #6ee7b7;
+	background: var(--succes-fond);
+	color: var(--succes);
+	font-weight: 600;
+}
+
+.bouton-danger {
+	border-color: #fecaca;
+	background: var(--danger-fond);
+	color: var(--danger);
+}
+
+.bouton-icone {
+	min-width: 40px;
+	padding: 0;
+}
+
+/* Champs de formulaire */
+.champ {
+	width: 100%;
+	min-height: 40px;
+	padding: 8px 12px;
+	border: 1px solid #d1d5db;
+	border-radius: var(--rayon-champ);
+	background: var(--surface);
+	color: var(--texte);
+	font: inherit;
+}
+
+textarea.champ {
+	resize: vertical;
+}
+
+.libelle {
+	display: block;
+	margin-bottom: 6px;
+	color: var(--texte-2);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.erreur-champ {
+	margin: 4px 0 0;
+	color: var(--danger);
+	font-size: 13px;
+}
+
+/* Pilules de filtre */
+.pilule {
+	min-height: 40px;
+	padding: 0 16px;
+	border: 1px solid var(--bordure);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--texte);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.pilule[aria-pressed='true'] {
+	border-color: var(--texte);
+	background: var(--texte);
+	color: #fff;
+}
+
+/* Panneaux */
+.panneau {
+	border: 1px solid var(--bordure);
+	border-radius: var(--rayon-panneau);
+	background: var(--surface);
+	box-shadow: var(--ombre);
+}
+
+/* En-tête des pages */
+.entete-page {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 20px;
+}
+
+.entete-page h1 {
+	font-size: 24px;
+	font-weight: 700;
+}
+
+.sous-titre {
+	margin: 4px 0 0;
+	color: var(--texte-2);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.barre-filtres {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+
+.reference {
+	white-space: nowrap;
+	color: var(--texte-3);
+	font-size: 13px;
+	font-weight: 600;
+}

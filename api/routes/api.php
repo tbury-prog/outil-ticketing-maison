@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CommentaireController;
 use App\Http\Controllers\Api\DemandeurController;
 use App\Http\Controllers\Api\HistoriqueController;
 use App\Http\Controllers\Api\TicketController;
+use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +21,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'acteur.actif', 'throttle:api'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
+        Route::get('utilisateurs', [UtilisateurController::class, 'index']);
 
         // Tickets
         Route::get('tickets', [TicketController::class, 'index']);

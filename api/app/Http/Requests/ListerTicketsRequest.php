@@ -44,6 +44,8 @@ class ListerTicketsRequest extends FormRequest
             'categorie' => ['sometimes', 'integer'],
             'q' => ['sometimes', 'nullable', 'string', 'max:200'],
             'ouverts' => ['sometimes', 'boolean'],
+            // Tickets terminés depuis cette date (AAAA-MM-JJ).
+            'termine_depuis' => ['sometimes', 'date_format:Y-m-d'],
             'sort' => ['sometimes', 'string', 'max:200'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.config('tickets.pagination.maximum')],
