@@ -21,8 +21,8 @@ class UtilisateurSeeder extends Seeder
 
         $comptes = [
             ['nom' => 'Tom Bury', 'initiales' => 'TB', 'email' => 'tom@tickets.local', 'role' => Role::Admin],
-            ['nom' => 'Tuteur', 'initiales' => 'TU', 'email' => 'tuteur@tickets.local', 'role' => Role::Admin],
-            ['nom' => 'Patron', 'initiales' => 'PA', 'email' => 'patron@tickets.local', 'role' => Role::Lecteur],
+            ['nom' => 'Benjamin Planton', 'initiales' => 'BP', 'email' => 'tuteur@tickets.local', 'role' => Role::Admin],
+            ['nom' => 'Frédéric Larzinière', 'initiales' => 'FL', 'email' => 'patron@tickets.local', 'role' => Role::Lecteur],
         ];
 
         $crees = 0;
