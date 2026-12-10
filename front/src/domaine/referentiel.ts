@@ -32,6 +32,16 @@ export const TYPES: readonly { code: TypeTicket; libelle: string; court: string 
 	{ code: 'nouveaute', libelle: 'Nouvelle fonctionnalité', court: 'Nouveauté' },
 ]
 
+/** Couleurs des barres de répartition par type (maquette des statistiques). */
+export const COULEURS_TYPES: Record<TypeTicket, string> = {
+	bug: '#DC2626',
+	amelioration: '#2563EB',
+	nouveaute: '#059669',
+}
+
+/** Couleurs de l'histogramme « Créés et terminés par mois ». */
+export const COULEURS_GRAPHIQUE = { crees: '#93C5FD', termines: '#1D4ED8' } as const
+
 export function libelleType(code: TypeTicket, court = false): string {
 	const type = TYPES.find((t) => t.code === code)
 	return type ? (court ? type.court : type.libelle) : code

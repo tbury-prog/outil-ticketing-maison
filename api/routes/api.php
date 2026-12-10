@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategorieController;
 use App\Http\Controllers\Api\CommentaireController;
 use App\Http\Controllers\Api\DemandeurController;
+use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\HistoriqueController;
+use App\Http\Controllers\Api\StatistiquesController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +32,10 @@ Route::prefix('v1')->group(function () {
         Route::patch('tickets/{ticket}', [TicketController::class, 'update']);
         Route::patch('tickets/{ticket}/position', [TicketController::class, 'position']);
         Route::delete('tickets/{ticket}', [TicketController::class, 'destroy']);
+
+        // Export Excel (§ 11) et statistiques (§ 10)
+        Route::get('export.xlsx', ExportController::class);
+        Route::get('stats', StatistiquesController::class);
 
         // Commentaires et historique
         Route::get('tickets/{ticket}/commentaires', [CommentaireController::class, 'index']);

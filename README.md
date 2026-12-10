@@ -13,7 +13,7 @@ de l'équipe et des utilisateurs du CRM, avec un Kanban, une liste exportable, d
 |---|---|---|
 | 1. Socle API | Laravel, migrations, authentification, tickets, catégories, commentaires, historique, vue publique, OpenAPI | ✅ fait |
 | 2. Interface équipe | Vue 3 : Kanban, liste, détail | ✅ fait |
-| 3. Export et stats | `/export.xlsx`, `/stats` | à faire |
+| 3. Export et stats | `/export.xlsx`, `/stats`, écran Statistiques | ✅ fait |
 | 4. Services et webhooks | Administration, webhooks signés | à faire |
 | 5. Intégration au CRM | Dans le dépôt du CRM | à faire |
 | 6. Mise en production | Docker de production, HTTPS, sauvegardes | à faire |
@@ -49,6 +49,9 @@ Le seeder affiche **une seule fois** le mot de passe des comptes créés
 (sauf si `SEED_MOT_DE_PASSE` est renseigné dans `api/.env`).
 
 ### Option B — en local (Laragon, PHP 8.3+, MySQL 8)
+
+Extensions PHP nécessaires en plus des habituelles : `gd` et `zip` (export Excel). Sous Laragon,
+`zip` est désactivée par défaut : décommenter `extension=zip` dans le `php.ini`.
 
 ```bash
 cd api
@@ -87,7 +90,9 @@ Le seeder crée :
 | `patron@tickets.local` | lecteur |
 
 …ainsi que les applications CRM / GUIDES / API, des catégories d'exemple et le service `crm`.
-En environnement `local`, quelques tickets de démonstration sont ajoutés.
+En environnement `local`, des tickets de démonstration sont ajoutés, dont une quarantaine antidatés
+sur les 6 derniers mois pour que le tableau de bord ait quelque chose à montrer
+(`php artisan db:seed --class=DemoHistoriqueSeeder` pour les ajouter à une base existante).
 
 **Interface équipe** : Sanctum en mode SPA. Le front appelle `GET /sanctum/csrf-cookie`,
 puis `POST /api/v1/auth/login`. L'origine du front est définie par `FRONTEND_URL` et

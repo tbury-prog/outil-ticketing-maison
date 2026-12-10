@@ -24,6 +24,17 @@ class TicketPolicy
         return $this->viewAny($acteur);
     }
 
+    /** Export Excel (§ 11) et statistiques (§ 10) : toute l'équipe, lecteur compris. */
+    public function export(Utilisateur|Service $acteur): bool
+    {
+        return $acteur instanceof Utilisateur;
+    }
+
+    public function viewStats(Utilisateur|Service $acteur): bool
+    {
+        return $acteur instanceof Utilisateur;
+    }
+
     public function create(Utilisateur|Service $acteur): bool
     {
         if ($acteur instanceof Utilisateur) {

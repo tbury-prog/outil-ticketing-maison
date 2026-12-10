@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
 	CLE_STOCKAGE,
+	colonnesExport,
 	depuisQuery,
 	enregistrerPreferences,
 	etatParDefaut,
@@ -92,5 +93,23 @@ describe('état de la liste', () => {
 				50,
 			),
 		).toEqual({ sort: 'application,-created_at', page: 1, per_page: 50, q: 'x' })
+	})
+
+	it('exporte les colonnes affichées, catégorie et sous-catégorie ensemble', () => {
+		expect(colonnesExport(etatParDefaut())).toEqual([
+			'application',
+			'categorie',
+			'sous_categorie',
+			'type',
+			'priorite',
+			'estimation',
+			'statut',
+			'assigne',
+			'demandeur',
+			'creation',
+		])
+		expect(
+			colonnesExport({ ...etatParDefaut(), masquees: ['categorie', 'type', 'demandeur'] }),
+		).toEqual(['application', 'priorite', 'estimation', 'statut', 'assigne', 'creation'])
 	})
 })
