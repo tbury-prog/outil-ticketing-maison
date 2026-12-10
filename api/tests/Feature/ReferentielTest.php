@@ -3,6 +3,7 @@
 use App\Enums\Ability;
 use App\Models\Application;
 use App\Models\Categorie;
+use App\Models\Ticket;
 
 // Applications et catégories — § 6.4, § 7 et § 8.3
 
@@ -49,11 +50,41 @@ describe('applications', function () {
             ->assertJsonValidationErrors(['prefixe', 'code']);
     });
 
-    it('désactive une application au lieu de la supprimer', function () {
+    it('se désactive et se réactive (PATCH)', function () {
         connecte('admin');
 
-        $this->deleteJson('/api/v1/applications/CRM')->assertOk()->assertJsonPath('data.active', false);
+        $this->patchJson('/api/v1/applications/CRM', ['active' => false])->assertOk()->assertJsonPath('data.active', false);
+        $this->patchJson('/api/v1/applications/CRM', ['active' => true])->assertOk()->assertJsonPath('data.active', true);
+    });
+
+    it('supprime une application qui n\'a jamais servi, avec ses catégories', function () {
+        $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        Categorie::factory()->sousCategorieDe($categorie)->create();
+        connecte('admin');
+
+        $this->deleteJson('/api/v1/applications/CRM')->assertNoContent();
+
+        expect(Application::where('code', 'CRM')->exists())->toBeFalse()
+            ->and(Categorie::count())->toBe(0);
+    });
+
+    it('refuse de supprimer une application utilisée par un ticket, même supprimé', function () {
+        Ticket::factory()->create(['application_id' => $this->crm->id])->delete();
+        connecte('admin');
+
+        $this->deleteJson('/api/v1/applications/CRM')
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.application.0', "L'application est utilisée par 1 ticket : désactivez-la plutôt.");
         expect(Application::where('code', 'CRM')->exists())->toBeTrue();
+    });
+
+    it('refuse de supprimer l\'application par défaut d\'un service', function () {
+        commeService([Ability::TicketsCreate], 'crm', $this->crm);
+        connecte('admin');
+
+        $this->deleteJson('/api/v1/applications/CRM')
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.application.0', fn (string $m) => str_contains($m, "changez-la d'abord"));
     });
 
     it('réserve la gestion aux admins', function () {
@@ -123,13 +154,47 @@ describe('catégories', function () {
             ->assertJsonValidationErrors('parent_id');
     });
 
-    it('modifie le nom et l\'ordre, et désactive au lieu de supprimer', function () {
+    it('modifie le nom, l\'ordre et l\'état actif', function () {
         $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
         connecte('admin');
 
-        $this->patchJson("/api/v1/categories/{$categorie->id}", ['nom' => 'Renommée', 'ordre' => 3])
-            ->assertOk()->assertJsonPath('data.nom', 'Renommée')->assertJsonPath('data.ordre', 3);
-        $this->deleteJson("/api/v1/categories/{$categorie->id}")->assertOk()->assertJsonPath('data.active', false);
+        $this->patchJson("/api/v1/categories/{$categorie->id}", ['nom' => 'Renommée', 'ordre' => 3, 'active' => false])
+            ->assertOk()
+            ->assertJsonPath('data.nom', 'Renommée')
+            ->assertJsonPath('data.ordre', 3)
+            ->assertJsonPath('data.active', false);
+    });
+
+    it('supprime une catégorie qui n\'a jamais servi, avec ses sous-catégories', function () {
+        $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        Categorie::factory()->sousCategorieDe($categorie)->create();
+        $autre = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        connecte('admin');
+
+        $this->deleteJson("/api/v1/categories/{$categorie->id}")->assertNoContent();
+
+        expect(Categorie::pluck('id')->all())->toBe([$autre->id]);
+    });
+
+    it('refuse de supprimer une catégorie dont une sous-catégorie sert à un ticket', function () {
+        $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        $sous = Categorie::factory()->sousCategorieDe($categorie)->create();
+        Ticket::factory()->create(['application_id' => $this->crm->id, 'categorie_id' => $sous->id]);
+        connecte('admin');
+
+        $this->deleteJson("/api/v1/categories/{$categorie->id}")
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.categorie.0', 'La catégorie (ou ses sous-catégories) est utilisée par 1 ticket : désactivez-la plutôt.');
+        expect(Categorie::count())->toBe(2);
+    });
+
+    it('supprime une sous-catégorie inutilisée sans toucher à sa catégorie', function () {
+        $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        $sous = Categorie::factory()->sousCategorieDe($categorie)->create();
+        connecte('admin');
+
+        $this->deleteJson("/api/v1/categories/{$sous->id}")->assertNoContent();
+        expect(Categorie::pluck('id')->all())->toBe([$categorie->id]);
     });
 
     it('refuse une catégorie désactivée sur un ticket', function () {
@@ -144,5 +209,7 @@ describe('catégories', function () {
         connecte('membre');
 
         $this->postJson('/api/v1/categories', ['application' => 'CRM', 'nom' => 'X'])->assertForbidden();
+        $categorie = Categorie::factory()->create(['application_id' => $this->crm->id]);
+        $this->deleteJson("/api/v1/categories/{$categorie->id}")->assertForbidden();
     });
 });

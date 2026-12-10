@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Applications et catégories (§ 12.7) : création, nom, ordre et désactivation.
 // Le code et le préfixe d'une application ne sont plus modifiables ensuite.
+// Suppression définitive seulement de ce qui n'a jamais servi (§ 18.6).
 import { computed, onMounted, ref, watch } from 'vue'
 import * as api from '@/api/administration'
 import { erreursValidation, messageErreur } from '@/api/client'
@@ -59,6 +60,38 @@ async function enregistrer(action: () => Promise<unknown>, succes: string): Prom
 		await rafraichir()
 		return false
 	}
+}
+
+async function supprimerApplication(): Promise<void> {
+	const application = applicationChoisie.value
+	if (
+		!application ||
+		!window.confirm(
+			`Supprimer définitivement l'application ${application.nom} et ses catégories ? ` +
+				"Ce n'est possible que si aucun ticket ne l'utilise.",
+		)
+	)
+		return
+	const ok = await enregistrer(
+		() => api.supprimerApplication(application.code),
+		`Application ${application.nom} supprimée.`,
+	)
+	if (ok) selection.value = referentiels.applications[0]?.code ?? null
+}
+
+function supprimerCategorie(categorie: Categorie): void {
+	const sous = categorie.sous_categories?.length ? ' et ses sous-catégories' : ''
+	if (
+		!window.confirm(
+			`Supprimer définitivement la catégorie ${categorie.nom}${sous} ? ` +
+				"Ce n'est possible que si aucun ticket ne l'utilise.",
+		)
+	)
+		return
+	void enregistrer(
+		() => api.supprimerCategorie(categorie.id),
+		`Catégorie ${categorie.nom} supprimée.`,
+	)
 }
 
 async function creerApplication(): Promise<void> {
@@ -147,28 +180,37 @@ function modifierCategorie(categorie: Categorie, donnees: Partial<Categorie>): v
 		<section v-if="applicationChoisie" class="panneau bloc" aria-labelledby="titre-application">
 			<div class="entete-bloc">
 				<h2 id="titre-application">{{ applicationChoisie.nom }}</h2>
-				<button
-					type="button"
-					class="bouton bouton-petit"
-					:class="{ 'bouton-danger': applicationChoisie.active }"
-					@click="
-						enregistrer(
-							() =>
-								api.modifierApplication(applicationChoisie!.code, {
-									active: !applicationChoisie!.active,
-								}),
-							applicationChoisie!.active
-								? 'Application désactivée.'
-								: 'Application réactivée.',
-						)
-					"
-				>
-					{{
-						applicationChoisie.active
-							? "Désactiver l'application"
-							: "Réactiver l'application"
-					}}
-				</button>
+				<div class="actions">
+					<button
+						type="button"
+						class="bouton bouton-petit"
+						:class="{ 'bouton-danger': applicationChoisie.active }"
+						@click="
+							enregistrer(
+								() =>
+									api.modifierApplication(applicationChoisie!.code, {
+										active: !applicationChoisie!.active,
+									}),
+								applicationChoisie!.active
+									? 'Application désactivée.'
+									: 'Application réactivée.',
+							)
+						"
+					>
+						{{
+							applicationChoisie.active
+								? "Désactiver l'application"
+								: "Réactiver l'application"
+						}}
+					</button>
+					<button
+						type="button"
+						class="bouton bouton-petit bouton-danger"
+						@click="supprimerApplication"
+					>
+						Supprimer
+					</button>
+				</div>
 			</div>
 			<div class="champ-ligne">
 				<label class="libelle" for="app-nom">Nom</label>
@@ -270,6 +312,13 @@ function modifierCategorie(categorie: Categorie, donnees: Partial<Categorie>): v
 										@click="modifierCategorie(ligne, { active: !ligne.active })"
 									>
 										{{ ligne.active ? 'Désactiver' : 'Réactiver' }}
+									</button>
+									<button
+										type="button"
+										class="bouton bouton-petit bouton-danger"
+										@click="supprimerCategorie(ligne)"
+									>
+										Supprimer
 									</button>
 								</div>
 							</td>

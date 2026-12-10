@@ -646,7 +646,7 @@ Chaque lot se termine par des tests verts et une démonstration.
 1. **Version de PHP :** le code reste compatible PHP 8.3 (plateforme Composer figée sur 8.3, Pest 4).
 2. **Suppression d'un commentaire :** route ajoutée `DELETE /tickets/{ref}/commentaires/{id}` (admin), nécessaire pour la règle du § 6.6.
 3. **`DELETE /applications/{code}` et `DELETE /categories/{id}`** désactivent (`active = false`) au lieu de supprimer :
-   des tickets peuvent y être rattachés.
+   des tickets peuvent y être rattachés. *Remplacé le 10/12/2026 par le § 18.6, point 3.*
 4. **Code et préfixe d'une application** non modifiables après création : le code sert d'identifiant dans les URL,
    et changer le préfixe pourrait recréer une référence déjà attribuée.
 5. **Position dans le Kanban :** `position` est la valeur que prend le ticket dans la colonne cible ; les tickets de
@@ -781,3 +781,8 @@ Choix techniques à valider avec le tuteur :
    la replie (72 px, icônes seules, libellé en infobulle) ou la déplie ; le contenu prend la place libérée.
    Le choix est retenu dans le navigateur. La barre reste visible pendant le défilement de la page. Sur mobile,
    elle reste au-dessus du contenu, sans repli.
+3. **Suppression des applications et des catégories :** `DELETE /applications/{code}` et `DELETE /categories/{id}`
+   suppriment définitivement l'élément, avec ses catégories ou sous-catégories, **s'il n'a jamais servi** : aucun
+   ticket (même supprimé) n'y est rattaché, et, pour une application, aucun service ne l'a comme application par
+   défaut. Sinon, l'API répond 422 avec un message qui invite à la désactiver (`PATCH` avec `active: false`).
+   L'historique enregistre des libellés et non des identifiants : une suppression ne le modifie pas.

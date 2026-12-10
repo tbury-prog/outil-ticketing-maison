@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ApplicationRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
+use App\Services\SuppressionReferentiels;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class ApplicationController extends Controller
@@ -37,15 +39,17 @@ class ApplicationController extends Controller
     }
 
     /**
-     * Désactiver une application (admin).
+     * Supprimer une application (admin).
      *
-     * Pas de suppression physique : des tickets y sont rattachés. Elle n'est plus proposée pour les nouveaux tickets.
+     * Seulement si elle n'a jamais servi : aucun ticket (même supprimé) et aucun service ne s'y rattache.
+     * Ses catégories sont supprimées avec elle. Sinon 422 : il faut la désactiver (`PATCH` avec `active: false`).
      */
-    public function destroy(Application $application): ApplicationResource
+    public function destroy(Application $application, SuppressionReferentiels $suppression): Response
     {
         Gate::authorize('delete', $application);
-        $application->update(['active' => false]);
 
-        return new ApplicationResource($application);
+        $suppression->application($application);
+
+        return response()->noContent();
     }
 }

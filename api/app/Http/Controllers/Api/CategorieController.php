@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CategorieRequest;
 use App\Http\Resources\CategorieResource;
 use App\Models\Categorie;
+use App\Services\SuppressionReferentiels;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class CategorieController extends Controller
@@ -50,15 +52,17 @@ class CategorieController extends Controller
     }
 
     /**
-     * Désactiver une catégorie (admin).
+     * Supprimer une catégorie et ses sous-catégories (admin).
      *
-     * Pas de suppression physique : des tickets peuvent y être rattachés.
+     * Seulement si aucun ticket (même supprimé) n'y est rattaché. Sinon 422 : il faut la désactiver
+     * (`PATCH` avec `active: false`).
      */
-    public function destroy(Categorie $categorie): CategorieResource
+    public function destroy(Categorie $categorie, SuppressionReferentiels $suppression): Response
     {
         Gate::authorize('delete', $categorie);
-        $categorie->update(['active' => false]);
 
-        return new CategorieResource($categorie);
+        $suppression->categorie($categorie);
+
+        return response()->noContent();
     }
 }

@@ -109,3 +109,40 @@ test('ouvrir « Mon mot de passe » depuis la barre latérale', async ({ page })
 	await expect(page.getByText('La confirmation ne correspond pas')).toBeVisible()
 	await capturer(page, 'mon-mot-de-passe')
 })
+
+test('supprimer une catégorie et une application qui n’ont jamais servi', async ({ page }) => {
+	const suffixe = String(Date.now()).slice(-6)
+	const code = `E2E${suffixe}`
+	await seConnecter(page, '/administration/referentiels')
+
+	// Application et catégorie créées pour le test uniquement.
+	await page.getByRole('button', { name: '+ Ajouter' }).click()
+	await page.locator('#na-nom').fill(`Application ${code}`)
+	await page.locator('#na-code').fill(code)
+	await page.locator('#na-prefixe').fill(`Z${suffixe}`)
+	await page.getByRole('button', { name: "Créer l'application" }).click()
+	await expect(page.getByRole('heading', { name: `Application ${code}`, level: 2 })).toBeVisible()
+
+	await page.getByRole('button', { name: '+ Catégorie' }).click()
+	await page.locator('#nc-nom').fill('Catégorie E2E')
+	await page.getByRole('dialog').locator('button[type="submit"]').click()
+	const ligne = page
+		.getByRole('row')
+		.filter({ has: page.locator('input[value="Catégorie E2E"]') })
+	await expect(ligne).toBeVisible()
+
+	await ligne.getByRole('button', { name: 'Supprimer' }).click()
+	await expect(ligne).toHaveCount(0)
+
+	await page
+		.locator('#titre-application + .actions')
+		.getByRole('button', { name: 'Supprimer' })
+		.click()
+	await expect(page.getByRole('status')).toContainText(
+		`Application Application ${code} supprimée.`,
+	)
+	await capturer(page, 'admin-referentiels-suppression')
+	await expect(page.getByRole('button', { name: new RegExp(`Application ${code}`) })).toHaveCount(
+		0,
+	)
+})

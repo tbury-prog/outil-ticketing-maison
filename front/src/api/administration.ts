@@ -99,6 +99,16 @@ export async function modifierCategorie(
 	return (await client.patch<{ data: Categorie }>(`/categories/${id}`, donnees)).data.data
 }
 
+/** Suppression définitive, seulement si l'application n'a jamais servi (sinon 422). */
+export async function supprimerApplication(code: string): Promise<void> {
+	await client.delete(`/applications/${encodeURIComponent(code)}`)
+}
+
+/** Suppression définitive (avec ses sous-catégories), seulement si elle n'a jamais servi. */
+export async function supprimerCategorie(id: number): Promise<void> {
+	await client.delete(`/categories/${id}`)
+}
+
 /* Services et clés d'API */
 
 export async function services(): Promise<ServiceApi[]> {

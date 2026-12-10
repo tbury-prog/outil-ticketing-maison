@@ -102,7 +102,8 @@ puis `POST /api/v1/auth/login`. L'origine du front est définie par `FRONTEND_UR
 catégories, services et clés d'API, webhooks. Un compte créé reçoit un mot de passe généré, affiché
 une seule fois ; chacun le change ensuite depuis « Mon mot de passe » (barre latérale). Un admin ne peut
 ni se désactiver ni retirer son propre rôle, et il reste toujours au moins un admin actif.
-Comptes et services ne se suppriment pas : ils se désactivent.
+Comptes et services ne se suppriment pas : ils se désactivent. Une application ou une catégorie se supprime
+seulement si aucun ticket ne l'utilise ; sinon, on la désactive.
 
 **Services** (CRM, Guides…) : jeton Sanctum dans l'en-tête `Authorization: Bearer <jeton>`.
 Les clés se créent dans *Paramètres › Services et clés d'API* (affichées une seule fois, seul leur
