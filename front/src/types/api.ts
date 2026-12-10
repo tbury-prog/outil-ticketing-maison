@@ -94,3 +94,27 @@ export interface ErreursValidation {
 	message: string
 	errors: Record<string, string[]>
 }
+
+/** GET /stats (§ 10). */
+export interface Statistiques {
+	periode: { du: string; au: string }
+	application: string | null
+	ouverts: { total: number; a_trier: number }
+	termines_ce_mois: { total: number; mois_precedent: number }
+	/** Jours, 1 décimale ; null si aucun ticket fait sur la période. */
+	delai_moyen_jours: number | null
+	temps_restant: { heures: number; non_estimes: number }
+	/** Mois « AAAA-MM ». */
+	par_mois: { mois: string; crees: number; termines: number }[]
+	repartition: {
+		par_application: { code: string; nom: string; total: number }[]
+		par_type: { type: TypeTicket; total: number }[]
+	}
+	plus_anciens: {
+		reference: string
+		titre: string
+		statut: StatutTicket
+		created_at: string
+		age_jours: number
+	}[]
+}
