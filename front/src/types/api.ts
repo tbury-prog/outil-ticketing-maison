@@ -89,6 +89,12 @@ export interface Page<T> {
 	meta: MetaPagination
 }
 
+/** Pagination sans total d'estimation (journal des livraisons). */
+export interface PageSimple<T> {
+	data: T[]
+	meta: { page: number; per_page: number; total: number }
+}
+
 /** Erreur 422 de l'API (§ 8.1). */
 export interface ErreursValidation {
 	message: string
@@ -117,4 +123,50 @@ export interface Statistiques {
 		created_at: string
 		age_jours: number
 	}[]
+}
+
+/* ---- Administration (§ 12.7) ---- */
+
+export type Ability = 'tickets:create' | 'tickets:read-own' | 'tickets:read' | 'comments:create'
+export type EvenementWebhook = 'ticket.cree' | 'ticket.statut_change' | 'commentaire.public_ajoute'
+
+export interface ServiceApi {
+	id: number
+	nom: string
+	source: string
+	application_defaut: string | null
+	actif: boolean
+	nombre_jetons: number
+	created_at: string
+}
+
+export interface Jeton {
+	id: number
+	nom: string
+	abilities: Ability[]
+	derniere_utilisation: string | null
+	created_at: string
+}
+
+export interface Livraison {
+	id: number
+	evenement: EvenementWebhook
+	etat: 'livree' | 'en_attente' | 'echec'
+	statut_http: number | null
+	tentatives: number
+	livre_le: string | null
+	derniere_erreur: string | null
+	payload: unknown
+	created_at: string
+	updated_at: string
+}
+
+export interface Webhook {
+	id: number
+	service: { id: number; nom: string; source: string } | null
+	url: string
+	evenements: EvenementWebhook[]
+	actif: boolean
+	derniere_livraison?: Livraison | null
+	created_at: string
 }
