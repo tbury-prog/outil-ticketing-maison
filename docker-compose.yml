@@ -1,0 +1,52 @@
+# Environnement de développement : API Laravel, worker de file d'attente et base MySQL.
+# Le front (Vue) sera ajouté au lot 2. Les identifiants viennent du fichier .env
+# à la racine (voir .env.example) ; la configuration Laravel, de api/.env.
+
+x-api: &api
+  build: ./api
+  restart: unless-stopped
+  env_file: ./api/.env
+  environment:
+    DB_HOST: base
+    DB_PORT: 3306
+    DB_DATABASE: ${DB_DATABASE:-tickets}
+    DB_USERNAME: ${DB_USERNAME:-tickets}
+    DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans le .env racine}
+  volumes:
+    - ./api:/var/www/html
+    - api-vendor:/var/www/html/vendor
+  depends_on:
+    base:
+      condition: service_healthy
+
+services:
+  base:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-tickets}
+      MYSQL_USER: ${DB_USERNAME:-tickets}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans le .env racine}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD manquant dans le .env racine}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${DB_PORT_HOTE:-3307}:3306"
+    volumes:
+      - base-donnees:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *api
+    ports:
+      - "${API_PORT_HOTE:-8000}:8000"
+
+  worker:
+    <<: *api
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=1"]
+
+volumes:
+  base-donnees:
+  api-vendor:
