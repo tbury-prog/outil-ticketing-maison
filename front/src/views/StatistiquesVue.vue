@@ -15,12 +15,7 @@ import {
 	libellePeriode,
 	type ChoixPeriode,
 } from '@/domaine/periode'
-import {
-	COULEURS_GRAPHIQUE,
-	COULEURS_TYPES,
-	libelleType,
-	statut as definitionStatut,
-} from '@/domaine/referentiel'
+import { COULEURS_GRAPHIQUE, statut as definitionStatut } from '@/domaine/referentiel'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useReferentielsStore } from '@/stores/referentiels'
 import type { Statistiques } from '@/types/api'
@@ -252,14 +247,14 @@ function pluriel(nombre: number, singulier: string, plurielTexte: string): strin
 					<ul>
 						<li v-for="t in stats.repartition.par_type" :key="t.type">
 							<span class="ligne"
-								><span>{{ libelleType(t.type, true) }}</span
+								><span>{{ t.libelle }}</span
 								><strong>{{ t.total }}</strong></span
 							>
 							<span class="jauge" aria-hidden="true"
 								><span
 									:style="{
 										width: part(t.total),
-										background: COULEURS_TYPES[t.type],
+										background: t.couleur,
 									}"
 								></span
 							></span>

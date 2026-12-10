@@ -5,6 +5,7 @@ import { RouterLink, RouterView } from 'vue-router'
 const ONGLETS = [
 	{ nom: 'admin-utilisateurs', libelle: 'Utilisateurs' },
 	{ nom: 'admin-referentiels', libelle: 'Applications et catégories' },
+	{ nom: 'admin-types', libelle: 'Types de ticket' },
 	{ nom: 'admin-services', libelle: "Services et clés d'API" },
 	{ nom: 'admin-webhooks', libelle: 'Webhooks' },
 ] as const

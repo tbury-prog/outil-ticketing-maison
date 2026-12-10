@@ -2,12 +2,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { applications, categories, membres } from '@/api/referentiels'
+import type { applications, categories, membres, types } from '@/api/referentiels'
 import * as api from '@/api/tickets'
 import type { exporter, lister } from '@/api/tickets'
 import * as fichier from '@/domaine/fichier'
 import type { enregistrerFichier } from '@/domaine/fichier'
 import { useNotificationsStore } from '@/stores/notifications'
+import { TYPES_DE_DEPART } from '../fabriques'
 import ListeVue from '@/views/ListeVue.vue'
 
 vi.mock('@/api/tickets', () => ({
@@ -20,6 +21,7 @@ vi.mock('@/api/tickets', () => ({
 vi.mock('@/api/referentiels', () => ({
 	applications: vi.fn<typeof applications>(async () => []),
 	membres: vi.fn<typeof membres>(async () => []),
+	types: vi.fn<typeof types>(async () => TYPES_DE_DEPART),
 	categories: vi.fn<typeof categories>(async () => []),
 }))
 vi.mock('@/domaine/fichier', () => ({ enregistrerFichier: vi.fn<typeof enregistrerFichier>() }))

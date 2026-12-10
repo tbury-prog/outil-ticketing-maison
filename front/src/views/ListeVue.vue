@@ -23,7 +23,7 @@ import {
 } from '@/composables/etatListe'
 import { enregistrerFichier } from '@/domaine/fichier'
 import { date, heures, nomCourt } from '@/domaine/format'
-import { STATUTS, TYPES, libellePriorite, statut as definitionStatut } from '@/domaine/referentiel'
+import { STATUTS, libellePriorite, statut as definitionStatut } from '@/domaine/referentiel'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useReferentielsStore } from '@/stores/referentiels'
 import { useSessionStore } from '@/stores/session'
@@ -275,7 +275,9 @@ async function ticketCree(ticket: Ticket): Promise<void> {
 			<label class="visuellement-cache" for="l-type">Type</label>
 			<select id="l-type" v-model="etat.type" class="champ menu">
 				<option :value="null">Type : tous</option>
-				<option v-for="t in TYPES" :key="t.code" :value="t.code">{{ t.libelle }}</option>
+				<option v-for="t in referentiels.types" :key="t.code" :value="t.code">
+					{{ t.libelle }}
+				</option>
 			</select>
 			<label class="visuellement-cache" for="l-grouper">Grouper par</label>
 			<select id="l-grouper" v-model="etat.grouper" class="champ menu">

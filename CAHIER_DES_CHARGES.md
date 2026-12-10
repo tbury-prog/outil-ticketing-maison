@@ -134,7 +134,7 @@ Les demandeurs ne voient jamais les statuts internes, seulement ces 4 étapes (p
 
 ### 6.4 Champs et valeurs
 
-- **Type :** `bug` (Bug), `amelioration` (Amélioration), `nouveaute` (Nouvelle fonctionnalité).
+- **Type :** `bug` (Bug), `amelioration` (Amélioration), `nouveaute` (Nouvelle fonctionnalité). *Depuis le 10/12/2026, ce sont les types de départ d'une liste gérée dans l'administration (§ 18.6, point 4).*
 - **Priorité :** `basse`, `normale`, `haute`. Correspondance avec le formulaire du CRM :
   - « Non, c'est un confort » → `basse` ;
   - « Ça me ralentit » → `normale` ;
@@ -200,7 +200,7 @@ tickets
   categorie_id      FK categories null
   titre             varchar(200)
   description       text null                 -- texte simple uniquement
-  type              enum(bug, amelioration, nouveaute)
+  type              code d'un type de types_ticket (§ 18.6, point 4)
   priorite          enum(basse, normale, haute) default normale
   estimation_heures decimal(6,1) null
   statut            enum(a_trier, a_faire, en_cours, en_test, fait, refuse)
@@ -786,3 +786,13 @@ Choix techniques à valider avec le tuteur :
    ticket (même supprimé) n'y est rattaché, et, pour une application, aucun service ne l'a comme application par
    défaut. Sinon, l'API répond 422 avec un message qui invite à la désactiver (`PATCH` avec `active: false`).
    L'historique enregistre des libellés et non des identifiants : une suppression ne le modifie pas.
+4. **Types de ticket gérés dans l'administration :** la liste fixe du § 6.4 devient la table `types_ticket`
+   (`code`, `libelle`, `couleur` #RRGGBB, `ordre`, `active`), qui démarre avec `bug`, `amelioration` et `nouveaute`.
+   `tickets.type` reste le **code** du type (clé étrangère) : l'API, les webhooks et l'historique sont inchangés.
+   - Routes `GET /types` (équipe et services) ; `POST`, `PATCH /types/{code}` et `DELETE /types/{code}` (admins).
+   - Le code n'est pas modifiable. Un type désactivé n'est plus proposé pour un nouveau ticket, mais reste valable
+     sur les tickets qui l'ont déjà.
+   - Un type ne se supprime que s'il n'a jamais servi : aucun ticket (même supprimé) et aucune ligne d'historique.
+   - La couleur sert au badge (fond clair et texte foncé calculés) et aux barres des statistiques, où les types
+     désactivés qui ont encore des tickets ouverts restent listés.
+5. **Noms des comptes de départ :** le seeder crée « Benjamin Planton » (tuteur) et « Frédéric Larzinière » (patron).

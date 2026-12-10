@@ -1,5 +1,5 @@
 // Données de test : un ticket complet, surchargeable champ par champ.
-import type { LigneHistorique, Ticket } from '@/types/api'
+import type { DefinitionType, LigneHistorique, Ticket } from '@/types/api'
 
 let compteur = 0
 
@@ -39,3 +39,16 @@ export function uneLigne(valeurs: Partial<LigneHistorique>): LigneHistorique {
 		...valeurs,
 	}
 }
+
+/** Les 3 types de départ, comme les renvoie GET /types. */
+export const TYPES_DE_DEPART: DefinitionType[] = [
+	{ code: 'bug', libelle: 'Bug', couleur: '#DC2626', ordre: 1, active: true },
+	{ code: 'amelioration', libelle: 'Amélioration', couleur: '#2563EB', ordre: 2, active: true },
+	{
+		code: 'nouveaute',
+		libelle: 'Nouvelle fonctionnalité',
+		couleur: '#059669',
+		ordre: 3,
+		active: true,
+	},
+]

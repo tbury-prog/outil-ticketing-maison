@@ -5,7 +5,7 @@ import { erreursValidation, messageErreur } from '@/api/client'
 import * as api from '@/api/tickets'
 import type { DonneesTicket } from '@/api/tickets'
 import FenetreModale from '@/components/communs/FenetreModale.vue'
-import { PRIORITES, STATUTS, TYPES } from '@/domaine/referentiel'
+import { PRIORITES, STATUTS } from '@/domaine/referentiel'
 import { useReferentielsStore } from '@/stores/referentiels'
 import { useSessionStore } from '@/stores/session'
 import type { Categorie, PrioriteTicket, StatutTicket, Ticket, TypeTicket } from '@/types/api'
@@ -19,7 +19,7 @@ const creation = !props.ticket
 
 const formulaire = reactive({
 	application: props.ticket?.application.code ?? props.applicationParDefaut ?? '',
-	type: (props.ticket?.type ?? 'bug') as TypeTicket,
+	type: (props.ticket?.type ?? '') as TypeTicket,
 	titre: props.ticket?.titre ?? '',
 	description: props.ticket?.description ?? '',
 	priorite: (props.ticket?.priorite ?? 'normale') as PrioriteTicket,
@@ -39,6 +39,11 @@ const envoi = ref(false)
 /** Référentiels chargés et application choisie : le formulaire peut être envoyé. */
 const pret = ref(false)
 
+/** Types actifs, plus le type actuel du ticket s'il a été désactivé depuis. */
+const typesProposes = computed(() =>
+	referentiels.types.filter((t) => t.active || t.code === props.ticket?.type),
+)
+
 const applicationsActives = computed(() =>
 	referentiels.applications.filter((a) => a.active || a.code === props.ticket?.application.code),
 )
@@ -57,6 +62,7 @@ onMounted(async () => {
 		return
 	}
 	if (!formulaire.application) formulaire.application = applicationsActives.value[0]?.code ?? ''
+	if (!formulaire.type) formulaire.type = typesProposes.value[0]?.code ?? ''
 	pret.value = true
 	await chargerCategories()
 })
@@ -178,7 +184,7 @@ function erreur(champ: string): string | undefined {
 
 			<fieldset class="pleine types">
 				<legend class="libelle">Type</legend>
-				<label v-for="t in TYPES" :key="t.code" class="choix">
+				<label v-for="t in typesProposes" :key="t.code" class="choix">
 					<input v-model="formulaire.type" type="radio" name="type" :value="t.code" />
 					{{ t.libelle }}
 				</label>

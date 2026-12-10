@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
 	actionPrincipale,
 	libellePriorite,
-	libelleType,
 	statut,
 	STATUTS,
 	STATUTS_OUVERTS,
@@ -26,9 +25,7 @@ describe('référentiel', () => {
 		expect(() => statut('inconnu' as never)).toThrow('Statut inconnu')
 	})
 
-	it('donne les libellés des types et des priorités', () => {
-		expect(libelleType('nouveaute')).toBe('Nouvelle fonctionnalité')
-		expect(libelleType('nouveaute', true)).toBe('Nouveauté')
+	it('donne les libellés des priorités', () => {
 		expect(libellePriorite('haute')).toBe('Haute')
 	})
 

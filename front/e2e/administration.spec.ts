@@ -146,3 +146,25 @@ test('supprimer une catégorie et une application qui n’ont jamais servi', asy
 		0,
 	)
 })
+
+test('créer un type de ticket, le renommer puis le supprimer', async ({ page }) => {
+	const libelle = `Question E2E ${String(Date.now()).slice(-6)}`
+	await seConnecter(page, '/administration/types')
+	await expect(page.getByRole('heading', { name: 'Types de ticket', level: 2 })).toBeVisible()
+
+	await page.getByRole('button', { name: '+ Nouveau type' }).click()
+	await page.locator('#nt-libelle').fill(libelle)
+	const code = await page.locator('#nt-code').inputValue()
+	expect(code).toMatch(/^question_e2e_\d{6}$/)
+	await page.getByRole('button', { name: 'Créer le type' }).click()
+
+	const ligne = page.getByRole('row').filter({ hasText: code })
+	await expect(ligne.locator('.apercu')).toHaveText(libelle)
+	await ligne.getByLabel(/Libellé du type/).fill(`${libelle} (renommé)`)
+	await ligne.getByLabel(/Libellé du type/).press('Enter')
+	await expect(ligne.locator('.apercu')).toHaveText(`${libelle} (renommé)`)
+	await capturer(page, 'admin-types')
+
+	await ligne.getByRole('button', { name: 'Supprimer' }).click()
+	await expect(page.getByRole('row').filter({ hasText: code })).toHaveCount(0)
+})

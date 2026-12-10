@@ -4,6 +4,7 @@ import type {
 	Ability,
 	Application,
 	Categorie,
+	DefinitionType,
 	EvenementWebhook,
 	Jeton,
 	Livraison,
@@ -107,6 +108,31 @@ export async function supprimerApplication(code: string): Promise<void> {
 /** Suppression définitive (avec ses sous-catégories), seulement si elle n'a jamais servi. */
 export async function supprimerCategorie(id: number): Promise<void> {
 	await client.delete(`/categories/${id}`)
+}
+
+/* Types de ticket (§ 18.6) */
+
+export async function creerType(donnees: {
+	code: string
+	libelle: string
+	couleur: string
+	ordre?: number
+}): Promise<DefinitionType> {
+	return (await client.post<{ data: DefinitionType }>('/types', donnees)).data.data
+}
+
+export async function modifierType(
+	code: string,
+	donnees: Partial<Pick<DefinitionType, 'libelle' | 'couleur' | 'ordre' | 'active'>>,
+): Promise<DefinitionType> {
+	return (
+		await client.patch<{ data: DefinitionType }>(`/types/${encodeURIComponent(code)}`, donnees)
+	).data.data
+}
+
+/** Suppression définitive, seulement si le type n'a jamais servi (sinon 422). */
+export async function supprimerType(code: string): Promise<void> {
+	await client.delete(`/types/${encodeURIComponent(code)}`)
 }
 
 /* Services et clés d'API */

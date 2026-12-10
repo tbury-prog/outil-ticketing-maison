@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { phraseHistorique } from '@/domaine/historique'
-import { uneLigne } from '../fabriques'
+import { uneLigne, TYPES_DE_DEPART } from '../fabriques'
 
 describe('phrases de l’historique', () => {
 	it.each([
@@ -26,6 +26,7 @@ describe('phrases de l’historique', () => {
 		expect(
 			phraseHistorique(
 				uneLigne({ champ: 'type', ancienne_valeur: 'bug', nouvelle_valeur: 'nouveaute' }),
+				TYPES_DE_DEPART,
 			),
 		).toBe('a changé le type : Bug → Nouvelle fonctionnalité')
 		expect(
@@ -77,5 +78,14 @@ describe('phrases de l’historique', () => {
 				uneLigne({ champ: 'description', ancienne_valeur: 'a', nouvelle_valeur: 'b' }),
 			),
 		).toBe('a modifié la description')
+	})
+
+	it('garde le code d’un type inconnu (supprimé depuis)', () => {
+		expect(
+			phraseHistorique(
+				uneLigne({ champ: 'type', ancienne_valeur: 'question', nouvelle_valeur: 'bug' }),
+				TYPES_DE_DEPART,
+			),
+		).toBe('a changé le type : question → Bug')
 	})
 })

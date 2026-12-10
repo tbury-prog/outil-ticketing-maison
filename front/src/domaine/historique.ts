@@ -1,8 +1,8 @@
 // Phrases de l'historique d'un ticket (§ 12.3), par exemple
 // « Tom B. a changé le statut : À faire → En cours ».
-import type { LigneHistorique, PrioriteTicket, StatutTicket, TypeTicket } from '@/types/api'
+import type { DefinitionType, LigneHistorique, PrioriteTicket, StatutTicket } from '@/types/api'
 import { heures, nomCourt } from './format'
-import { libellePriorite, libelleType, statut } from './referentiel'
+import { libellePriorite, statut } from './referentiel'
 
 const NOMS_CHAMPS: Record<string, string> = {
 	titre: 'le titre',
@@ -14,13 +14,13 @@ const NOMS_CHAMPS: Record<string, string> = {
 	categorie: 'la catégorie',
 }
 
-function valeurLisible(champ: string, valeur: string | null): string {
+function valeurLisible(champ: string, valeur: string | null, types: DefinitionType[]): string {
 	if (valeur === null || valeur === '') return '—'
 	switch (champ) {
 		case 'statut':
 			return statut(valeur as StatutTicket).libelle
 		case 'type':
-			return libelleType(valeur as TypeTicket)
+			return types.find((t) => t.code === valeur)?.libelle ?? valeur
 		case 'priorite':
 			return libellePriorite(valeur as PrioriteTicket)
 		default:
@@ -28,8 +28,11 @@ function valeurLisible(champ: string, valeur: string | null): string {
 	}
 }
 
-/** Texte de la ligne, sans l'auteur ni la date : « a changé le statut : À faire → En cours ». */
-export function phraseHistorique(ligne: LigneHistorique): string {
+/**
+ * Texte de la ligne, sans l'auteur ni la date : « a changé le statut : À faire → En cours ».
+ * `types` donne les libellés des types de ticket (l'historique garde leur code).
+ */
+export function phraseHistorique(ligne: LigneHistorique, types: DefinitionType[] = []): string {
 	const { action, champ, ancienne_valeur: avant, nouvelle_valeur: apres } = ligne
 
 	switch (action) {
@@ -61,5 +64,5 @@ export function phraseHistorique(ligne: LigneHistorique): string {
 	}
 
 	const nom = NOMS_CHAMPS[champ] ?? champ
-	return `a changé ${nom} : ${valeurLisible(champ, avant)} → ${valeurLisible(champ, apres)}`
+	return `a changé ${nom} : ${valeurLisible(champ, avant, types)} → ${valeurLisible(champ, apres, types)}`
 }

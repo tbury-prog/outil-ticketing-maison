@@ -75,7 +75,8 @@ export function depuisQuery(query: LocationQuery, base: EtatListe): EtatListe {
 	const statut = lireStatut(texte(query.statut))
 	if (statut !== null) etat.statut = statut
 	const type = texte(query.type)
-	if (type && ['bug', 'amelioration', 'nouveaute'].includes(type)) etat.type = type as TypeTicket
+	// Code d'un type (la liste vient de l'API) : même format que côté serveur.
+	if (type && /^[a-z0-9_]{1,30}$/.test(type)) etat.type = type as TypeTicket
 	const grouper = texte(query.grouper)
 	if (grouper && REGROUPEMENTS.includes(grouper as Regroupement))
 		etat.grouper = grouper as Regroupement

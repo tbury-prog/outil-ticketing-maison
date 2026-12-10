@@ -48,7 +48,7 @@ describe('état de la liste', () => {
 		const etat = depuisQuery(
 			{
 				statut: 'perdu',
-				type: 'autre',
+				type: 'Pas un code !',
 				grouper: 'x',
 				sort: 'titre;drop',
 				page: '-2',
@@ -57,6 +57,10 @@ describe('état de la liste', () => {
 			etatParDefaut(),
 		)
 		expect(etat).toEqual({ ...etatParDefaut(), masquees: ['type'] })
+	})
+
+	it('accepte le code d’un type créé dans l’administration', () => {
+		expect(depuisQuery({ type: 'question' }, etatParDefaut()).type).toBe('question')
 	})
 
 	it('enregistre les préférences sans la recherche ni la page', () => {

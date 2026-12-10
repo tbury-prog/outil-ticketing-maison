@@ -1,7 +1,9 @@
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
 import CarteTicket from '@/components/tickets/CarteTicket.vue'
-import { unTicket } from '../../fabriques'
+import { useReferentielsStore } from '@/stores/referentiels'
+import { TYPES_DE_DEPART, unTicket } from '../../fabriques'
 
 function monter(...valeurs: Parameters<typeof unTicket>) {
 	return mount(CarteTicket, {
@@ -11,6 +13,18 @@ function monter(...valeurs: Parameters<typeof unTicket>) {
 }
 
 describe('CarteTicket', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		useReferentielsStore().types = TYPES_DE_DEPART
+	})
+
+	it('affiche le type avec son libellé et sa couleur', () => {
+		const badge = monter({ type: 'nouveaute' }).get('.badge')
+
+		expect(badge.text()).toBe('Nouvelle fonctionnalité')
+		expect(badge.attributes('style')).toContain('--couleur: #059669')
+	})
+
 	it('affiche la référence, le titre, le chemin, la priorité et l’estimation', () => {
 		const carte = monter({
 			reference: 'CRM-42',

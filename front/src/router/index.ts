@@ -66,6 +66,12 @@ const router = createRouter({
 					meta: { titre: 'Applications et catégories' },
 				},
 				{
+					path: 'types',
+					name: 'admin-types',
+					component: () => import('@/components/administration/OngletTypes.vue'),
+					meta: { titre: 'Types de ticket' },
+				},
+				{
 					path: 'services',
 					name: 'admin-services',
 					component: () => import('@/components/administration/OngletServices.vue'),

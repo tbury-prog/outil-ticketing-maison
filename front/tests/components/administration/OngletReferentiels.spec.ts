@@ -12,7 +12,8 @@ import type {
 	supprimerCategorie,
 } from '@/api/administration'
 import * as apiReferentiels from '@/api/referentiels'
-import type { applications, categories, membres } from '@/api/referentiels'
+import type { applications, categories, membres, types } from '@/api/referentiels'
+import { TYPES_DE_DEPART } from '../../fabriques'
 import OngletReferentiels from '@/components/administration/OngletReferentiels.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 
@@ -27,6 +28,7 @@ vi.mock('@/api/administration', () => ({
 vi.mock('@/api/referentiels', () => ({
 	applications: vi.fn<typeof applications>(),
 	membres: vi.fn<typeof membres>(async () => []),
+	types: vi.fn<typeof types>(async () => TYPES_DE_DEPART),
 	categories: vi.fn<typeof categories>(),
 }))
 

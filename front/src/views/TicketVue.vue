@@ -403,7 +403,7 @@ function nombre(valeur: string): number | null {
 							}}</time>
 							<span
 								><strong>{{ nomCourt(ligne.auteur.nom) }}</strong>
-								{{ phraseHistorique(ligne) }}</span
+								{{ phraseHistorique(ligne, referentiels.types) }}</span
 							>
 						</li>
 					</ol>

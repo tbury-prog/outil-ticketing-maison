@@ -1,4 +1,4 @@
-import type { Application, Categorie, Membre } from '@/types/api'
+import type { Application, Categorie, DefinitionType, Membre } from '@/types/api'
 import { client } from './client'
 
 export async function applications(): Promise<Application[]> {
@@ -11,6 +11,12 @@ export async function categories(application: string): Promise<Categorie[]> {
 	const { data } = await client.get<{ data: Categorie[] }>('/categories', {
 		params: { application },
 	})
+	return data.data
+}
+
+/** Types de ticket, actifs et inactifs, dans l'ordre d'affichage. */
+export async function types(): Promise<DefinitionType[]> {
+	const { data } = await client.get<{ data: DefinitionType[] }>('/types')
 	return data.data
 }
 

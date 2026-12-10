@@ -10,7 +10,8 @@ import type {
 	revoquerJeton,
 	services,
 } from '@/api/administration'
-import type { applications, categories, membres } from '@/api/referentiels'
+import type { applications, categories, membres, types } from '@/api/referentiels'
+import { TYPES_DE_DEPART } from '../../fabriques'
 import OngletServices from '@/components/administration/OngletServices.vue'
 import type { Jeton, ServiceApi } from '@/types/api'
 
@@ -25,6 +26,7 @@ vi.mock('@/api/administration', () => ({
 vi.mock('@/api/referentiels', () => ({
 	applications: vi.fn<typeof applications>(async () => []),
 	membres: vi.fn<typeof membres>(async () => []),
+	types: vi.fn<typeof types>(async () => TYPES_DE_DEPART),
 	categories: vi.fn<typeof categories>(async () => []),
 }))
 

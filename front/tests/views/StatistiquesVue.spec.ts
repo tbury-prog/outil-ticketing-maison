@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import * as api from '@/api/statistiques'
 import type { lire } from '@/api/statistiques'
-import type { applications, categories, membres } from '@/api/referentiels'
+import type { applications, categories, membres, types } from '@/api/referentiels'
 import type { Statistiques } from '@/types/api'
+import { TYPES_DE_DEPART } from '../fabriques'
 import StatistiquesVue from '@/views/StatistiquesVue.vue'
 
 vi.mock('@/api/statistiques', () => ({ lire: vi.fn<typeof lire>() }))
@@ -14,6 +15,7 @@ vi.mock('@/api/referentiels', () => ({
 		{ code: 'CRM', nom: 'CRM', prefixe: 'CRM', active: true } as never,
 	]),
 	membres: vi.fn<typeof membres>(async () => []),
+	types: vi.fn<typeof types>(async () => TYPES_DE_DEPART),
 	categories: vi.fn<typeof categories>(async () => []),
 }))
 
@@ -32,9 +34,9 @@ function statistiques(valeurs: Partial<Statistiques> = {}): Statistiques {
 		repartition: {
 			par_application: [{ code: 'CRM', nom: 'CRM', total: 8 }],
 			par_type: [
-				{ type: 'bug', total: 2 },
-				{ type: 'amelioration', total: 6 },
-				{ type: 'nouveaute', total: 5 },
+				{ type: 'bug', libelle: 'Bug', couleur: '#DC2626', total: 2 },
+				{ type: 'amelioration', libelle: 'Amélioration', couleur: '#2563EB', total: 6 },
+				{ type: 'nouveaute', libelle: 'Nouveauté', couleur: '#059669', total: 5 },
 			],
 		},
 		plus_anciens: [

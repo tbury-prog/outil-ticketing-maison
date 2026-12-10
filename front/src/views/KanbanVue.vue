@@ -10,7 +10,7 @@ import CarteTicket from '@/components/tickets/CarteTicket.vue'
 import FenetreRefus from '@/components/tickets/FenetreRefus.vue'
 import FormulaireTicket from '@/components/tickets/FormulaireTicket.vue'
 import { heures } from '@/domaine/format'
-import { PRIORITES, STATUTS, TYPES } from '@/domaine/referentiel'
+import { PRIORITES, STATUTS } from '@/domaine/referentiel'
 import { JOURS_FERMES, useKanbanStore } from '@/stores/kanban'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useReferentielsStore } from '@/stores/referentiels'
@@ -174,7 +174,9 @@ function choisirApplication(code: string | null): void {
 			<label class="visuellement-cache" for="k-type">Type</label>
 			<select id="k-type" v-model="kanban.filtres.type" class="champ menu">
 				<option :value="null">Type : tous</option>
-				<option v-for="t in TYPES" :key="t.code" :value="t.code">{{ t.libelle }}</option>
+				<option v-for="t in referentiels.types" :key="t.code" :value="t.code">
+					{{ t.libelle }}
+				</option>
 			</select>
 			<label class="visuellement-cache" for="k-assigne">Assigné</label>
 			<select id="k-assigne" v-model="kanban.filtres.assigne" class="champ menu">

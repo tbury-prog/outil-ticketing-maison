@@ -2,7 +2,18 @@
 
 export type StatutTicket = 'a_trier' | 'a_faire' | 'en_cours' | 'en_test' | 'fait' | 'refuse'
 export type StatutPublic = 'recue' | 'prise_en_compte' | 'en_cours' | 'livree' | 'non_retenue'
-export type TypeTicket = 'bug' | 'amelioration' | 'nouveaute'
+/** Code d'un type de ticket (GET /types) : « bug », « amelioration »… */
+export type TypeTicket = string
+
+/** Type de ticket géré dans l'administration (§ 18.6). */
+export interface DefinitionType {
+	code: TypeTicket
+	libelle: string
+	/** #RRGGBB */
+	couleur: string
+	ordre: number
+	active: boolean
+}
 export type PrioriteTicket = 'basse' | 'normale' | 'haute'
 export type Role = 'admin' | 'membre' | 'lecteur'
 export type Visibilite = 'interne' | 'publique'
@@ -114,7 +125,7 @@ export interface Statistiques {
 	par_mois: { mois: string; crees: number; termines: number }[]
 	repartition: {
 		par_application: { code: string; nom: string; total: number }[]
-		par_type: { type: TypeTicket; total: number }[]
+		par_type: { type: TypeTicket; libelle: string; couleur: string; total: number }[]
 	}
 	plus_anciens: {
 		reference: string

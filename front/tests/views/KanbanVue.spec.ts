@@ -3,12 +3,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useKanbanStore } from '@/stores/kanban'
 import { useSessionStore } from '@/stores/session'
-import type { applications, categories, membres } from '@/api/referentiels'
+import type { applications, categories, membres, types } from '@/api/referentiels'
 import * as api from '@/api/tickets'
 import type { deplacer, lister, supprimer } from '@/api/tickets'
 import type { Role } from '@/types/api'
 import KanbanVue from '@/views/KanbanVue.vue'
-import { unTicket } from '../fabriques'
+import { unTicket, TYPES_DE_DEPART } from '../fabriques'
 
 vi.mock('@/api/tickets', () => ({
 	lister: vi.fn<typeof lister>(async (p) => {
@@ -24,6 +24,7 @@ vi.mock('@/api/tickets', () => ({
 vi.mock('@/api/referentiels', () => ({
 	applications: vi.fn<typeof applications>(async () => []),
 	membres: vi.fn<typeof membres>(async () => []),
+	types: vi.fn<typeof types>(async () => TYPES_DE_DEPART),
 	categories: vi.fn<typeof categories>(async () => []),
 }))
 
