@@ -12,7 +12,7 @@ de l'équipe et des utilisateurs du CRM, avec un Kanban, une liste exportable, d
 | Lot | Contenu | État |
 |---|---|---|
 | 1. Socle API | Laravel, migrations, authentification, tickets, catégories, commentaires, historique, vue publique, OpenAPI | ✅ fait |
-| 2. Interface équipe | Vue 3 : Kanban, liste, détail | à faire |
+| 2. Interface équipe | Vue 3 : Kanban, liste, détail | ✅ fait |
 | 3. Export et stats | `/export.xlsx`, `/stats` | à faire |
 | 4. Services et webhooks | Administration, webhooks signés | à faire |
 | 5. Intégration au CRM | Dans le dépôt du CRM | à faire |
@@ -59,6 +59,22 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan serve
 ```
+
+### Interface de l'équipe (front)
+
+Prérequis : Node.js 22 ou plus récent. L'API doit tourner (option A ou B).
+
+```bash
+cd front
+cp .env.example .env              # API_PROXY_CIBLE : URL de l'API (http://localhost:8000 par défaut)
+npx --yes npm@11 install          # npm 10 plante sur ce projet (bug d'arborist) : utiliser npm 11
+npm run dev
+```
+
+- Interface : http://localhost:5173 (le serveur Vite relaie `/api`, `/sanctum` et `/docs` vers l'API :
+  le front et l'API partagent ainsi la même origine, ce qu'exige l'authentification par session de Sanctum).
+- Se connecter avec un compte créé par le seeder (`tom@tickets.local`, rôle admin, par exemple).
+- Build de production : `npm run build` (le dossier `front/dist` sera servi au lot 6).
 
 ## Comptes et accès
 
@@ -111,6 +127,20 @@ cd api
 composer audit             # failles connues dans les dépendances
 ```
 
+Front :
+
+```bash
+cd front
+npm run test:unit -- --run # tests unitaires (Vitest), dans tests/ en miroir de src/
+npm run type-check         # vérification des types (vue-tsc)
+npm run lint               # oxlint + ESLint (v-html interdit)
+npm run format             # Prettier
+# Parcours de bout en bout (Playwright) : l'API et la base seedée doivent tourner.
+# Le test crée de vrais tickets : à lancer sur une base de développement uniquement.
+npx playwright install chromium   # la première fois
+E2E_EMAIL=tom@tickets.local E2E_MOT_DE_PASSE=<mot de passe du seeder> npm run test:e2e
+```
+
 Avec Docker : `docker compose exec api ./vendor/bin/pest` (créer d'abord la base `tickets_test`
 dans le conteneur `base`, et passer `DB_HOST=base`).
 
@@ -121,7 +151,8 @@ Toute la configuration passe par les fichiers `.env` (jamais de secret dans le c
 | Fichier | Contenu |
 |---|---|
 | `.env` (racine) | identifiants de la base MySQL du `docker-compose.yml` |
-| `api/.env` | configuration Laravel : base, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `API_RATE_LIMIT` (60 req/min par défaut), `SEED_MOT_DE_PASSE` |
+| `api/.env` | configuration Laravel : base, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `API_RATE_LIMIT` (60 req/min par jeton de service), `API_RATE_LIMIT_EQUIPE` (600 req/min par membre de l'équipe), `SEED_MOT_DE_PASSE` |
+| `front/.env` | `API_PROXY_CIBLE` : URL de l'API pour le serveur de développement Vite |
 
 Les fichiers `.env.example` sont tenus à jour.
 
