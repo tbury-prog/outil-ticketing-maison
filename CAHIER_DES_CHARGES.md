@@ -1,0 +1,631 @@
+# Cahier des charges — Outil de ticketing
+
+> Document de référence pour le développement avec Claude Code.
+> À placer à la racine du dépôt `outil-ticketing`.
+> Version 1.0 — 10/12/2026 — Rédigé par Tom Bury (alternant), à valider avec le tuteur.
+
+---
+
+## 1. Contexte
+
+L'équipe de développement compte deux personnes :
+
+- **Tom** (alternant) développe le **CRM** : API Laravel, application Vue.js et documentation.
+- **Le tuteur** développe les **guides touristiques**, leurs **interfaces de gestion**, et l'**API de liaison** qui relie les guides entre eux et au CRM.
+
+Aujourd'hui, les demandes d'amélioration et les bugs passent par trois canaux :
+
+- les messages entre Tom et le tuteur sur **Google Chat** ;
+- un **gros fichier Excel** tenu par le tuteur (catégories, sous-catégories, tâche, description, estimation du temps) ;
+- les **messages directs** des utilisateurs du CRM au tuteur.
+
+Les problèmes constatés :
+
+- aucune historisation ;
+- un risque de perte d'information ;
+- aucune notion de statut (à faire, en cours, en test, fait) ;
+- aucune vue d'ensemble ni aucune statistique à présenter à la direction.
+
+## 2. Objectifs
+
+1. **Centraliser** toutes les demandes (internes et utilisateurs) dans un seul outil.
+2. **Suivre** chaque demande de bout en bout, avec un statut et un historique complet.
+3. **Offrir deux vues** sur les mêmes données : un **Kanban** (façon de travailler de Tom) et une **liste ligne par ligne** exportable en **Excel** (façon de travailler du tuteur).
+4. **Produire des statistiques** simples, à présenter régulièrement au patron.
+5. **Permettre aux utilisateurs du CRM** de faire une demande et de suivre son avancement, sans passer par des messages privés.
+6. **Exposer une API REST** pour que les autres services (CRM, guides, API de liaison…) créent et consultent des tickets.
+7. **Posséder l'outil « à vie »** : un code maison, hébergé en interne, sans licence ni dépendance à un éditeur.
+
+## 3. Choix effectués et solutions écartées
+
+Plusieurs outils open source ont été étudiés et testés avant de décider de développer l'outil :
+
+| Outil | Verdict | Raison |
+|---|---|---|
+| **Plane** (Community Edition, AGPL) | Écarté | Trop complexe (« usine à gaz ») pour deux personnes. Champs personnalisés et tableaux de bord réservés à la version payante. Formulaire public et entrée par e-mail réservés au plan Business. |
+| **OpenProject** | Écarté | Kanban par statut réservé à l'édition Enterprise. |
+| **Redmine** | Écarté | Fonctionnellement adapté, mais interface datée. |
+| **Kanboard** | Écarté | Fonctionnellement adapté (catégories, estimation, stats intégrées), mais interface jugée trop laide. En mode maintenance. |
+| **Vikunja** (AGPL) | Écarté après test | Interface appréciée, mais pas d'estimation de temps ni de stats, pas d'export Excel direct. Le personnaliser obligerait à maintenir un fork. |
+| **Helpdesk** (GLPI, Zammad, FreeScout) | Pas maintenant | Pertinent si le volume de demandes d'utilisateurs devient important. À reconsidérer plus tard. |
+
+**Décision :** développer un **service de ticketing maison**, dans la **même stack que le CRM** (Laravel + Vue.js), avec un périmètre volontairement réduit. Les tests d'outils existants ont servi à définir ce périmètre :
+- on garde la simplicité et les vues multiples sur les mêmes données ;
+- on ajoute ce qui manquait : estimation, export Excel, statistiques, intégration au CRM.
+
+## 4. Acteurs et rôles
+
+| Acteur | Accès | Rôle dans l'outil |
+|---|---|---|
+| **Admin** (Tom, le tuteur) | Interface équipe | Tous les droits : tickets, catégories, applications, utilisateurs, clés d'API, webhooks. |
+| **Membre** | Interface équipe | Créer, modifier et commenter les tickets. Voir les stats. |
+| **Lecteur** (le patron) | Interface équipe | Lecture seule des tickets et des statistiques. |
+| **Service** (CRM, guides, API de liaison…) | API REST, par clé d'API | Créer des tickets et lire ceux de ses utilisateurs, selon les droits de sa clé. |
+| **Utilisateur du CRM** (demandeur) | Écrans dans le CRM uniquement | Faire une demande, suivre ses demandes, lire les réponses publiques. **Il n'a pas de compte dans l'outil de ticketing.** |
+
+## 5. Périmètre
+
+### 5.1 Version 1 (MVP)
+
+- Tickets avec tous leurs champs (§ 7).
+- Applications et catégories / sous-catégories paramétrables.
+- Kanban par statut, avec glisser-déposer.
+- Liste filtrable, triable et paginée.
+- Export Excel de la liste filtrée.
+- Détail d'un ticket : commentaires (internes ou publics) et historique automatique.
+- Tableau de bord des statistiques.
+- API REST v1 documentée en OpenAPI.
+- Authentification de l'équipe et clés d'API pour les services.
+- Webhooks sortants.
+- Intégration au CRM : formulaire « Faire une demande » et page « Mes demandes ».
+- Déploiement Docker, avec sauvegardes.
+
+### 5.2 Hors périmètre (V2 et au-delà)
+
+- Pièces jointes.
+- Notifications par e-mail envoyées par l'outil (en V1, c'est le CRM qui notifie, grâce aux webhooks).
+- Sous-tâches et dépendances entre tickets.
+- Suivi du temps réellement passé.
+- Connexion unique (SSO) avec les comptes du CRM.
+- Texte riche (Markdown ou HTML) dans les descriptions et les commentaires.
+- Création de tickets par e-mail.
+
+## 6. Règles métier
+
+### 6.1 Statuts internes
+
+Ordre du Kanban :
+
+| Code | Libellé | Couleur | Groupe |
+|---|---|---|---|
+| `a_trier` | À trier | `#6B7280` | Ouvert |
+| `a_faire` | À faire | `#2563EB` | Ouvert |
+| `en_cours` | En cours | `#D97706` | Ouvert |
+| `en_test` | En test | `#7C3AED` | Ouvert |
+| `fait` | Fait | `#059669` | Fermé |
+| `refuse` | Refusé | `#DC2626` | Fermé |
+
+- Un ticket créé par un **service** (le CRM, par exemple) arrive toujours en `a_trier`.
+- Un ticket créé par l'**équipe** arrive par défaut en `a_faire`. Le statut est modifiable à la création.
+- Toutes les transitions sont autorisées en V1 (pas de workflow imposé).
+- Passage à `fait` ou `refuse` : `termine_le` = maintenant.
+- Réouverture (passage d'un statut fermé à un statut ouvert) : `termine_le` = null.
+- Un passage à `refuse` **exige un commentaire public** qui explique le refus au demandeur.
+
+### 6.2 Statuts publics (vus par les demandeurs)
+
+Les demandeurs ne voient jamais les statuts internes, seulement ces 4 étapes (plus le refus) :
+
+| Statut interne | Statut public | Étape (0–3) |
+|---|---|---|
+| `a_trier` | Reçue | 0 |
+| `a_faire` | Prise en compte | 1 |
+| `en_cours`, `en_test` | En cours | 2 |
+| `fait` | Livrée | 3 |
+| `refuse` | Non retenue | 1 |
+
+### 6.3 Référence des tickets
+
+- Format : `PREFIXE-NUMERO` (par exemple `CRM-40`, `GUI-17`, `API-12`).
+- Le préfixe est celui de l'**application** du ticket.
+- La numérotation est **séquentielle par application**, sans trou, et unique. Elle doit être sûre en cas de créations simultanées (verrou ou séquence en base).
+- La référence est l'identifiant public utilisé dans l'API et dans l'interface. L'`id` interne n'est jamais exposé.
+- Si un ticket change d'application, il **garde sa référence**.
+
+### 6.4 Champs et valeurs
+
+- **Type :** `bug` (Bug), `amelioration` (Amélioration), `nouveaute` (Nouvelle fonctionnalité).
+- **Priorité :** `basse`, `normale`, `haute`. Correspondance avec le formulaire du CRM :
+  - « Non, c'est un confort » → `basse` ;
+  - « Ça me ralentit » → `normale` ;
+  - « Je suis bloqué » → `haute`.
+- **Estimation :** en heures, décimal (pas de 0,5), facultative. Vide = « à estimer ».
+- **Catégories :** deux niveaux au maximum (catégorie › sous-catégorie), rattachées à une application.
+
+### 6.5 Historique
+
+- **Toute modification** d'un champ d'un ticket crée une ligne d'historique : auteur, champ, ancienne valeur, nouvelle valeur, date. Ça inclut la création et chaque ajout de commentaire.
+- L'historique est **en lecture seule** : il n'est jamais modifié ni supprimé.
+- L'auteur est soit un utilisateur de l'équipe, soit un service (par exemple « Service CRM »).
+
+### 6.6 Commentaires
+
+- Visibilité `interne` (par défaut, vue seulement par l'équipe) ou `publique` (vue aussi par le demandeur).
+- Un commentaire ajouté par un service est toujours `publique` : c'est le demandeur qui écrit.
+- Les commentaires ne sont pas modifiables en V1. Un admin peut les supprimer, et la suppression est historisée.
+
+### 6.7 Suppression
+
+- Pas de suppression physique des tickets : suppression logique (`deleted_at`), réservée aux admins.
+- Un ticket supprimé disparaît des listes, des stats et des exports.
+
+## 7. Modèle de données
+
+> Nommage en français, cohérent avec le métier. SGBD : **le même que celui du CRM**. Tous les horodatages sont en UTC.
+
+```
+applications
+  id                bigint PK
+  code              varchar(20) unique        -- ex. CRM, GUIDES, API
+  nom               varchar(100)
+  prefixe           varchar(10) unique        -- ex. CRM, GUI, API
+  dernier_numero    int default 0             -- pour la numérotation séquentielle
+  active            bool default true
+  timestamps
+
+categories
+  id                bigint PK
+  application_id    FK applications
+  parent_id         FK categories null        -- null = catégorie, sinon sous-catégorie
+  nom               varchar(100)
+  ordre             int default 0
+  active            bool default true
+  timestamps
+  -- contrainte : un parent ne peut pas lui-même avoir de parent (2 niveaux max)
+
+utilisateurs  (équipe uniquement)
+  id                bigint PK
+  nom               varchar(100)
+  initiales         varchar(3)
+  email             varchar(255) unique
+  password          varchar
+  role              enum(admin, membre, lecteur)
+  actif             bool default true
+  timestamps
+
+tickets
+  id                bigint PK
+  reference         varchar(20) unique        -- CRM-40
+  application_id    FK applications
+  categorie_id      FK categories null
+  titre             varchar(200)
+  description       text null                 -- texte simple uniquement
+  type              enum(bug, amelioration, nouveaute)
+  priorite          enum(basse, normale, haute) default normale
+  estimation_heures decimal(6,1) null
+  statut            enum(a_trier, a_faire, en_cours, en_test, fait, refuse)
+  position          int                       -- ordre dans la colonne du Kanban
+  assigne_id        FK utilisateurs null
+  createur_type     enum(utilisateur, service)
+  createur_id       bigint                    -- id de l'utilisateur ou de la clé d'API
+  source            varchar(50) null          -- ex. crm (null = créé par l'équipe)
+  demandeur_externe_id varchar(100) null      -- id de l'utilisateur dans la source
+  demandeur_nom     varchar(150) null
+  demandeur_email   varchar(255) null
+  termine_le        timestamp null
+  timestamps, deleted_at
+  index (statut, application_id), (source, demandeur_externe_id), (termine_le)
+
+commentaires
+  id                bigint PK
+  ticket_id         FK tickets
+  auteur_type       enum(utilisateur, service)
+  auteur_id         bigint
+  auteur_nom        varchar(150)              -- figé à l'écriture (nom du demandeur pour un service)
+  texte             text
+  visibilite        enum(interne, publique) default interne
+  timestamps, deleted_at
+
+historique
+  id                bigint PK
+  ticket_id         FK tickets
+  auteur_type       enum(utilisateur, service)
+  auteur_id         bigint
+  auteur_nom        varchar(150)
+  action            varchar(50)               -- creation, modification, commentaire, suppression…
+  champ             varchar(50) null
+  ancienne_valeur   text null
+  nouvelle_valeur   text null
+  created_at
+
+services  (clients de l'API)
+  id                bigint PK
+  nom               varchar(100)              -- ex. CRM, Guides
+  source            varchar(50) unique        -- valeur mise dans tickets.source
+  application_defaut_id FK applications null
+  actif             bool
+  timestamps
+  -- les clés d'API sont des jetons Sanctum rattachés au service (abilities = droits)
+
+webhooks
+  id                bigint PK
+  service_id        FK services null
+  url               varchar(500)
+  evenements        json                      -- ["ticket.cree", "ticket.statut_change", …]
+  secret            varchar(64)               -- pour la signature HMAC
+  actif             bool
+  timestamps
+
+webhook_livraisons
+  id, webhook_id, evenement, payload json, statut_http int null,
+  tentatives int, livre_le timestamp null, derniere_erreur text null, timestamps
+```
+
+## 8. API REST
+
+### 8.1 Conventions
+
+- Préfixe : `/api/v1`. Format : JSON (UTF-8), sauf l'export.
+- Les tickets sont identifiés par leur **référence** dans les URL (`/tickets/CRM-40`).
+- Pagination : `?page=1&per_page=50` (100 au maximum). Réponse :
+  ```json
+  { "data": [ ... ], "meta": { "page": 1, "per_page": 50, "total": 128 } }
+  ```
+- Erreurs : codes HTTP standard. Une erreur de validation renvoie `422` :
+  ```json
+  { "message": "Données invalides", "errors": { "titre": ["Le titre est obligatoire."] } }
+  ```
+- Dates au format ISO 8601 (UTC).
+- Réponses construites avec des **API Resources** Laravel : aucun champ interne exposé par accident.
+- Documentation **OpenAPI** générée automatiquement (paquet `dedoc/scramble`), servie sur `/docs/api`.
+
+### 8.2 Authentification
+
+- **Interface équipe :** Laravel **Sanctum** en mode SPA (cookie de session et protection CSRF).
+- **Services :** jeton Sanctum (`Authorization: Bearer <jeton>`) rattaché à un `service`, avec des **abilities** :
+
+| Ability | Permet |
+|---|---|
+| `tickets:create` | Créer un ticket (forcé en `a_trier`, avec `source` = celle du service) |
+| `tickets:read-own` | Lire les tickets de sa `source` via `/demandeurs/...` (vue publique) |
+| `tickets:read` | Lire tous les tickets (vue complète). Réservé aux services de confiance. |
+| `comments:create` | Ajouter un commentaire public sur un ticket de sa source |
+
+- Les jetons sont stockés hachés (fonctionnement natif de Sanctum). Ils sont affichés **une seule fois** à la création, dans l'écran d'administration.
+- **Limitation de débit :** 60 requêtes par minute et par jeton (configurable).
+- **CORS :** seulement l'origine de l'interface équipe. Les services appellent l'API depuis leur backend, jamais depuis un navigateur.
+
+### 8.3 Routes
+
+| Méthode | Route | Qui | Rôle |
+|---|---|---|---|
+| POST | `/auth/login` · `/auth/logout` · GET `/auth/me` | Équipe | Connexion de l'équipe |
+| GET | `/tickets` | Équipe, `tickets:read` | Liste. Filtres : `application`, `statut` (multiple), `type`, `priorite`, `assigne`, `categorie`, `q` (recherche dans la référence, le titre et la description), `ouverts=1`. Tri : `sort=-created_at`, `priorite`, `estimation_heures`… |
+| POST | `/tickets` | Équipe, `tickets:create` | Créer un ticket |
+| GET | `/tickets/{ref}` | Équipe, `tickets:read` | Détail complet |
+| PATCH | `/tickets/{ref}` | Équipe (sauf lecteur) | Modifier un ou plusieurs champs. Historique automatique. |
+| PATCH | `/tickets/{ref}/position` | Équipe (sauf lecteur) | Déplacement dans le Kanban : `{ "statut": "en_test", "position": 2 }` |
+| DELETE | `/tickets/{ref}` | Admin | Suppression logique |
+| GET | `/tickets/{ref}/commentaires` | Équipe | Tous les commentaires |
+| POST | `/tickets/{ref}/commentaires` | Équipe, `comments:create` | `{ "texte": "...", "visibilite": "interne" }` |
+| GET | `/tickets/{ref}/historique` | Équipe | Historique, du plus récent au plus ancien |
+| GET | `/demandeurs/{source}/{externalId}/tickets` | `tickets:read-own` (même source) | « Mes demandes » : vue publique (§ 8.4) |
+| GET | `/demandeurs/{source}/{externalId}/tickets/{ref}` | `tickets:read-own` | Détail public d'une demande |
+| GET | `/applications` · `/categories?application=CRM` | Équipe, services | Référentiels (pour les listes déroulantes) |
+| POST / PATCH / DELETE | `/applications`, `/categories` | Admin | Gestion des référentiels |
+| GET | `/stats?du=2026-07-01&au=2026-12-31&application=CRM` | Équipe (lecteur compris) | Indicateurs (§ 10) |
+| GET | `/export.xlsx` | Équipe (lecteur compris) | Export Excel, avec les **mêmes filtres** que `GET /tickets` |
+| CRUD | `/admin/utilisateurs`, `/admin/services`, `/admin/services/{id}/jetons`, `/admin/webhooks` | Admin | Administration |
+| GET | `/admin/webhooks/{id}/livraisons` | Admin | Journal des envois de webhooks |
+
+### 8.4 Exemples
+
+**Création d'un ticket par le CRM :**
+
+```http
+POST /api/v1/tickets
+Authorization: Bearer <jeton du service CRM>
+
+{
+  "application": "CRM",
+  "type": "amelioration",
+  "titre": "Pouvoir filtrer les contacts par ville",
+  "description": "Aujourd'hui je dois parcourir toute la liste…",
+  "priorite": "normale",
+  "demandeur": { "id": "1234", "nom": "Marie Dupont", "email": "marie@exemple.fr" }
+}
+```
+
+Réponse `201` :
+
+```json
+{ "data": { "reference": "CRM-48", "statut": "a_trier", "statut_public": "recue", "created_at": "..." } }
+```
+
+**Vue publique d'une demande** (`/demandeurs/crm/1234/tickets`) :
+
+```json
+{
+  "data": [{
+    "reference": "CRM-42",
+    "titre": "SIRET obligatoire à la création d'une entreprise",
+    "type": "amelioration",
+    "statut_public": "prise_en_compte",
+    "etape": 1,
+    "created_at": "2026-11-25T09:12:00Z",
+    "commentaires_publics": [
+      { "auteur": "Équipe", "texte": "Prévu pour la prochaine mise à jour.", "created_at": "..." }
+    ]
+  }]
+}
+```
+
+La vue publique n'expose **jamais** : les commentaires internes, l'assigné, l'estimation, la priorité interne ni l'historique.
+
+## 9. Webhooks
+
+- **Événements :**
+  - `ticket.cree` ;
+  - `ticket.statut_change` (avec l'ancien et le nouveau statut, interne et public) ;
+  - `commentaire.public_ajoute`.
+- Un webhook rattaché à un service ne reçoit que les événements des tickets de **sa source**. Un webhook sans service reçoit tout.
+- **Charge utile :**
+  ```json
+  { "evenement": "ticket.statut_change", "date": "...", "data": { "reference": "CRM-42", "source": "crm",
+    "demandeur_externe_id": "1234", "statut": "fait", "statut_public": "livree", "ancien_statut": "en_test" } }
+  ```
+- **Signature :** en-tête `X-Tickets-Signature: sha256=<HMAC-SHA256(secret, corps brut)>`, et en-tête `X-Tickets-Evenement`.
+- **Envoi asynchrone** par une file d'attente Laravel (queue). Délai d'attente de 10 s. **5 tentatives** avec un délai croissant (1 min, 5 min, 30 min, 2 h, 6 h).
+- Chaque envoi est journalisé dans `webhook_livraisons`.
+- **Usage prévu :** le CRM reçoit `ticket.statut_change` et `commentaire.public_ajoute`, et notifie l'utilisateur concerné.
+
+## 10. Statistiques
+
+Calculées côté API (`GET /stats`), sur une période choisie (par défaut les 6 derniers mois), filtrables par application. Les tickets supprimés sont exclus.
+
+| Indicateur | Définition |
+|---|---|
+| Tickets ouverts | Nombre de tickets dont le statut est dans le groupe « Ouvert ». Préciser combien sont `a_trier`. |
+| Terminés ce mois-ci | `statut = fait` et `termine_le` dans le mois en cours. Comparaison avec le mois précédent. |
+| Délai moyen de traitement | Moyenne de `termine_le − created_at` (en jours, 1 décimale) des tickets `fait` sur la période. |
+| Temps estimé restant | Somme de `estimation_heures` des tickets ouverts. Indiquer combien ne sont pas estimés. |
+| Créés et terminés par mois | Deux séries mensuelles sur la période. |
+| Répartition des ouverts | Par application et par type. |
+| Plus anciens ouverts | Les 5 tickets ouverts les plus anciens, avec leur âge en jours. |
+
+L'export PDF et l'envoi mensuel automatique par e-mail du tableau de bord sont **facultatifs en V1** : à faire en dernier, si le temps le permet.
+
+## 11. Export Excel
+
+- Format `.xlsx` (paquet `maatwebsite/excel`).
+- Mêmes filtres et même tri que la liste affichée.
+- **Colonnes :** Référence, Titre, Application, Catégorie, Sous-catégorie, Type, Priorité, Estimation (h), Statut, Assigné, Demandeur, Source, Créé le, Mis à jour le, Terminé le, Description.
+- Première ligne en en-tête figé, avec filtres automatiques Excel. Dates au format français. Estimation en nombre (et non en texte), pour pouvoir faire des sommes.
+- Nom du fichier : `tickets_AAAA-MM-JJ.xlsx`.
+
+## 12. Écrans
+
+> Les maquettes de référence sont dans `docs/maquettes/` (captures PNG exportées depuis le canevas de maquettes).
+> Les écrans 12.1 à 12.4 font partie de l'**interface équipe** (application Vue du service Tickets).
+> Les écrans 12.5 et 12.6 sont **dans le CRM** (application Vue du CRM, qui passe par le backend Laravel du CRM).
+
+### 12.0 Charte graphique (issue des maquettes)
+
+- Police : **Inter** (400, 500, 600, 700).
+- Couleurs :
+  - fond `#F7F8FA` ; surfaces `#FFFFFF` ; bordures `#E5E7EB` ;
+  - texte `#111827` ; texte secondaire `#4B5563` et `#6B7280` ;
+  - primaire `#2563EB` (survol et actif `#1D4ED8`, fond actif `#EFF6FF`).
+- **Badges de type :**
+  - Bug : fond `#FEE2E2`, texte `#991B1B` ;
+  - Amélioration : fond `#DBEAFE`, texte `#1E40AF` ;
+  - Nouveauté : fond `#DCFCE7`, texte `#166534`.
+- **Couleurs de statut :** voir § 6.1.
+- **Rayons :** 8 px (boutons et champs), 10 px (cartes), 12 px (panneaux), pilules à 999 px.
+- **Mise en page de l'interface équipe :** barre latérale de 232 px à gauche (logo « Tickets », sections **Espace équipe** — Kanban, Liste, Statistiques — et **Administration** pour les admins), contenu à droite avec 28 px × 32 px de marge.
+- **Accessibilité :**
+  - vrais `<button>`, `<a>` et `<label>` ;
+  - contraste ≥ 4,5:1 ;
+  - zones cliquables ≥ 40 px ;
+  - `aria-label` sur les boutons qui n'ont qu'une icône.
+- Responsive : la barre latérale passe au-dessus du contenu sur mobile, et les tableaux défilent horizontalement.
+
+### 12.1 Kanban (`docs/maquettes/01-kanban.png`)
+
+- **En-tête :** titre « Kanban », sous-titre « N tickets · X h estimées restantes », champ de recherche et bouton « + Nouveau ticket ».
+- **Filtres :** des pilules d'application (Toutes / CRM / Guides / API), puis les menus Type, Assigné et Priorité.
+- **Colonnes :** une par statut, dans l'ordre du § 6.1. Largeur de 270 px, fond `#EEF0F3`, en-tête avec une pastille de couleur, le libellé et le compteur. Défilement horizontal si nécessaire.
+- **Carte :** référence et badge de type en haut, titre (14 px, 500), « Application › Catégorie », puis en bas « Priorité · Estimation » et l'avatar avec les initiales de l'assigné (gris si personne n'est assigné).
+- **Glisser-déposer** entre les colonnes et à l'intérieur d'une colonne (`PATCH /tickets/{ref}/position`), avec mise à jour optimiste et retour en arrière en cas d'erreur.
+  - Déposer une carte dans « Refusé » ouvre une fenêtre qui demande le commentaire public obligatoire.
+- Un clic sur une carte ouvre le détail du ticket.
+- Les colonnes « Fait » et « Refusé » n'affichent par défaut que les 30 derniers jours, avec un lien « Voir tout ».
+
+### 12.2 Liste (`docs/maquettes/02-liste.png`)
+
+- **En-tête :** titre, boutons « Colonnes » (afficher ou masquer des colonnes), « Exporter Excel » (vert) et « + Nouveau ticket ».
+- **Filtres :** recherche, Application, Statut (par défaut : ouverts), Type, et « Grouper par » (aucun / catégorie / application / statut / assigné).
+- **Tableau :** ID, Titre (lien vers le détail), Application, Catégorie, Type (badge), Priorité, Estimation (alignée à droite), Statut (pastille et libellé), Assigné, Demandeur, Créé le.
+  - Tri en cliquant sur les en-têtes.
+  - Pagination.
+- **Pied de page :** « N tickets affichés · X h estimées », et la mention que l'export reprend les filtres affichés.
+- Les filtres, le tri et les colonnes choisies sont **conservés dans l'URL** (pour partager un lien) et dans le `localStorage` (pour retrouver ses préférences).
+
+### 12.3 Détail d'un ticket (`docs/maquettes/03-ticket.png`)
+
+- Fil d'Ariane, référence, badge de type, titre (modifiable en place).
+- **Actions :** « Modifier », et un bouton d'action principal qui change selon le statut (par exemple « Passer en test » quand le ticket est « En cours »).
+- **Colonne principale :**
+  - description en texte simple, avec les retours à la ligne conservés ;
+  - commentaires : avatar, auteur, date, texte, et un badge « Public » sur les commentaires publics. Zone d'ajout avec un interrupteur Interne / Public (Interne par défaut) ;
+  - historique : liste chronologique, par exemple « 27/11 09:05 — Tom B. a changé le statut : À faire → En cours ».
+- **Panneau de droite :**
+  - Statut (liste déroulante colorée) ;
+  - Application, Catégorie › Sous-catégorie, Priorité, Estimation, Assigné : tous modifiables ;
+  - Demandeur et Source, puis Créé le et Mis à jour (en lecture seule).
+- Le lecteur voit tout en lecture seule.
+
+### 12.4 Statistiques (`docs/maquettes/04-stats.png`)
+
+- En-tête avec le sélecteur de période (par défaut les 6 derniers mois) et le filtre par application.
+- 4 tuiles d'indicateurs (§ 10).
+- Un histogramme groupé « Créés et terminés par mois » (Chart.js via `vue-chartjs`), avec une légende.
+- Barres horizontales de répartition par application et par type.
+- Un tableau des tickets ouverts les plus anciens.
+
+### 12.5 CRM — Faire une demande (`docs/maquettes/05-demande.png`)
+
+- Intégrée dans la mise en page du CRM, accessible depuis son menu (entrée « Mes demandes »).
+- **Champs :**
+  - « De quoi s'agit-il ? » : 3 cartes à choix unique — Un bug / Amélioration / Nouvelle fonction ;
+  - Application concernée : CRM / Guides touristiques / Je ne sais pas ;
+  - Titre (obligatoire, 200 caractères au maximum) ;
+  - Description (obligatoire), avec un texte d'aide dans le champ ;
+  - « Est-ce que ça vous bloque ? » : 3 boutons radio (correspondance au § 6.4).
+- **Panneau de droite « Que se passe-t-il ensuite ? » :** les 4 étapes publiques, chacune avec une phrase d'explication.
+- **À l'envoi :** le frontend du CRM appelle le **backend Laravel du CRM**, qui appelle l'API Tickets avec le jeton du service. Le jeton n'est jamais dans le navigateur. La page affiche ensuite une confirmation avec la référence et un lien vers « Mes demandes ».
+- **Cas « Je ne sais pas » :** le ticket est créé sur l'application par défaut du service, et l'équipe la corrige au tri.
+
+### 12.6 CRM — Mes demandes (`docs/maquettes/06-mes-demandes.png`)
+
+- Titre, sous-titre et bouton « + Faire une demande ».
+- Onglets « En cours (N) » et « Terminées (N) ». Une demande « Livrée » ou « Non retenue » est terminée.
+- **Une carte par demande :**
+  - « Référence · Type · envoyée le … », puis le titre ;
+  - une pilule de statut public (Reçue en gris, Prise en compte en bleu, En cours en ambre, Livrée en vert, Non retenue en rouge) ;
+  - une barre d'avancement en 4 segments (Reçue → Prise en compte → En cours → Livrée), colorés jusqu'à l'étape atteinte ;
+  - le dernier commentaire public, s'il y en a un, dans un encadré « Réponse de l'équipe ».
+- Données récupérées via `/demandeurs/crm/{idUtilisateurCRM}/tickets`, toujours par le backend du CRM.
+
+### 12.7 Administration (sans maquette : interface simple, dans le style général)
+
+- Utilisateurs (création, rôle, désactivation).
+- Applications et catégories (création, ordre, désactivation).
+- Services et jetons d'API : création, choix des abilities, affichage unique du jeton, révocation, date de dernière utilisation.
+- Webhooks : URL, événements, secret (généré), activation, journal des livraisons avec un bouton « Renvoyer ».
+
+## 13. Architecture technique
+
+### 13.1 Stack
+
+| Partie | Choix |
+|---|---|
+| Backend | **Laravel** (dernière version stable), PHP 8.3+ |
+| Authentification | Laravel Sanctum (SPA et jetons avec abilities) |
+| Base de données | Même SGBD que le CRM (MySQL / MariaDB ou PostgreSQL) |
+| Files d'attente | Laravel Queue (driver `database` en V1, Redis possible plus tard) |
+| Export Excel | `maatwebsite/excel` |
+| Documentation de l'API | `dedoc/scramble` (OpenAPI 3, généré depuis le code) |
+| Tests backend | Pest (ou PHPUnit, selon les habitudes du CRM) |
+| Frontend | **Vue 3** (Composition API, `<script setup>`), Vite, Vue Router, Pinia |
+| Glisser-déposer | `vuedraggable` (SortableJS) |
+| Graphiques | `vue-chartjs` (Chart.js) |
+| Tests frontend | Vitest et Vue Test Utils |
+| Conteneurs | Docker et Docker Compose |
+
+Le frontend reprend les conventions du CRM (structure des dossiers, client HTTP, linting) pour que les deux projets se ressemblent.
+
+### 13.2 Structure du dépôt
+
+```
+outil-ticketing/
+├── CAHIER_DES_CHARGES.md     ← ce document
+├── CLAUDE.md                 ← consignes pour Claude Code (§ 16)
+├── README.md                 ← installation, lancement, déploiement
+├── docker-compose.yml        ← api, front, base, worker de queue
+├── docs/
+│   └── maquettes/            ← 01-kanban.png … 06-mes-demandes.png
+├── api/                      ← projet Laravel
+└── front/                    ← projet Vue 3
+```
+
+Le **code d'intégration côté CRM** (client de l'API Tickets dans Laravel, écrans 12.5 et 12.6, réception des webhooks) est développé **dans le dépôt du CRM**, au lot 5.
+
+### 13.3 Côté backend : organisation
+
+- Contrôleurs fins, avec des **Form Requests** pour la validation et des **API Resources** pour les réponses.
+- Logique métier dans des services ou actions dédiés : `CreerTicket`, `ModifierTicket`, `DeplacerTicket`, `GenerateurReference`, `CalculStats`.
+- **Policies** Laravel pour les droits (rôles de l'équipe et abilities des jetons).
+- **Historique** alimenté de façon centralisée (un observer ou le service de modification), jamais à la main dans les contrôleurs.
+- **Événements** Laravel (`TicketCree`, `StatutChange`, `CommentairePublicAjoute`), écoutés pour déclencher les webhooks.
+- Tous les noms de champs, d'enums et de routes sont ceux de ce document.
+
+## 14. Exigences non fonctionnelles
+
+### Sécurité
+
+- Les descriptions et commentaires sont du **texte simple**, toujours échappés à l'affichage. **Interdiction d'utiliser `v-html`.**
+- Validation stricte de toutes les entrées.
+- Droits vérifiés **côté backend** à chaque appel. L'interface ne fait que masquer les actions non autorisées.
+- Jetons hachés, limitation de débit, CORS restreint, HTTPS en production.
+- En-têtes de sécurité sur le frontend : Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
+- `composer audit` et `npm audit` sans faille critique. **Dependabot** activé sur le dépôt.
+
+### Performance
+
+- Liste et Kanban en moins de 500 ms pour 5 000 tickets (index du § 7, pas de requêtes N+1 : utiliser le chargement anticipé avec `with`).
+
+### Fiabilité
+
+- Webhooks asynchrones, avec nouvelles tentatives. Une panne du CRM ne bloque jamais l'outil.
+
+### Sauvegardes
+
+- Sauvegarde automatique quotidienne de la base, conservée 30 jours. Procédure de restauration testée et documentée.
+
+### Qualité
+
+- Tests automatisés sur :
+  - les règles métier (référence, statuts, historique, vue publique, droits) ;
+  - chaque route de l'API.
+- Linting (Pint côté PHP, ESLint et Prettier côté Vue).
+
+### Documentation
+
+- README : installation, configuration, lancement, déploiement, sauvegarde et restauration.
+- OpenAPI à jour.
+- Ce cahier des charges, mis à jour à chaque changement de règle.
+
+### Langue
+
+- Interface en français. Code et commentaires en français ou en anglais, selon la convention du CRM, mais de façon cohérente.
+
+## 15. Plan de réalisation
+
+Chaque lot se termine par des tests verts et une démonstration.
+
+| Lot | Contenu | Critères d'acceptation |
+|---|---|---|
+| **1. Socle API** | Projet Laravel, Docker Compose, migrations (§ 7), seeders (applications CRM / GUIDES / API, catégories d'exemple, 2 admins, 1 lecteur), Sanctum, authentification de l'équipe, CRUD tickets, catégories et commentaires, historique, génération des références, vue publique, OpenAPI | Tous les endpoints du § 8.3 hors stats, export, webhooks et admin fonctionnent et sont testés. Les règles du § 6 sont couvertes par des tests. |
+| **2. Interface équipe** | Projet Vue, mise en page, connexion, Kanban avec glisser-déposer, liste, détail d'un ticket, création et modification | Les écrans 12.1 à 12.3 correspondent aux maquettes. Le parcours complet « créer → déplacer → commenter → terminer » fonctionne. |
+| **3. Export et stats** | `/export.xlsx`, `/stats`, écran 12.4 | L'export s'ouvre dans Excel avec les bonnes colonnes et les bons filtres. Les indicateurs sont justes sur un jeu de test. |
+| **4. Services et webhooks** | Services, jetons avec abilities, webhooks avec signature, file d'attente, nouvelles tentatives et journal, écrans d'administration (12.7) | Un service ne peut pas dépasser ses abilities (tests). Les webhooks sont reçus et signés, et un envoi raté est retenté. |
+| **5. Intégration au CRM** | Dans le dépôt du CRM : client de l'API, écrans 12.5 et 12.6, réception des webhooks, notification de l'utilisateur | Un utilisateur du CRM crée une demande, la voit dans « Mes demandes » et voit son statut évoluer. |
+| **6. Mise en production** | Docker Compose de production, HTTPS, sauvegardes, reprise de l'Excel du tuteur (import CSV ponctuel), documentation | L'outil tourne sur le serveur de l'entreprise. Sauvegarde et restauration testées. L'Excel du tuteur est importé. |
+
+## 16. Consignes pour Claude Code (à recopier dans `CLAUDE.md`)
+
+```markdown
+# Consignes du projet outil-ticketing
+
+- La référence fonctionnelle est CAHIER_DES_CHARGES.md : la lire avant toute tâche.
+  En cas de doute ou de contradiction, poser la question au lieu d'inventer.
+- Travailler lot par lot (§ 15). Ne pas commencer un lot tant que le précédent n'a pas ses tests verts.
+- Respecter exactement les noms du cahier des charges (tables, champs, enums, routes, statuts).
+- Les maquettes de référence sont dans docs/maquettes/ : les regarder avant de coder un écran.
+- Backend : Laravel, Form Requests, API Resources, Policies, logique métier hors des contrôleurs,
+  historique centralisé, tests Pest pour chaque règle et chaque route.
+- Frontend : Vue 3 avec <script setup>, Pinia, Vue Router. Jamais de v-html.
+- Aucun secret dans le code : tout passe par .env, avec un .env.example à jour.
+- Après chaque fonctionnalité : lancer les tests et le linting, et mettre à jour la doc OpenAPI et le README.
+- Commits petits et explicites, sur une branche par lot (lot-1-socle-api, etc.).
+```
+
+## 17. Questions ouvertes (à trancher avec le tuteur)
+
+1. Le SGBD exact (celui du CRM) et la version de PHP du serveur de production.
+2. Le serveur d'hébergement et le nom de domaine (par exemple `tickets.<domaine-entreprise>`).
+3. Les catégories et sous-catégories initiales : à reprendre de l'Excel du tuteur.
+4. Faut-il un rôle « lecteur » pour d'autres personnes que le patron ?
+5. Les guides touristiques auront-ils eux aussi un formulaire de demande (service « Guides ») dès la V1 ?
+6. Le compte GitHub qui porte le dépôt : idéalement une organisation de l'entreprise plutôt qu'un compte personnel.
