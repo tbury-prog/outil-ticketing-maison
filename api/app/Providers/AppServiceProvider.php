@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Categorie;
 use App\Models\Service;
 use App\Models\Utilisateur;
+use App\Policies\AdministrationPolicy;
 use App\Policies\DemandeurPolicy;
 use App\Policies\ReferentielPolicy;
 use Dedoc\Scramble\Scramble;
@@ -40,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Application::class, ReferentielPolicy::class);
         Gate::policy(Categorie::class, ReferentielPolicy::class);
         Gate::define('voir-demandes', [DemandeurPolicy::class, 'voirDemandes']);
+        Gate::define('administrer', [AdministrationPolicy::class, 'administrer']);
 
         $this->configurerLimitesDeDebit();
         $this->configurerDocumentationApi();
