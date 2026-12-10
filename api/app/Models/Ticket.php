@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
 use App\Enums\TypeActeur;
-use App\Enums\TypeTicket;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -37,7 +36,6 @@ class Ticket extends Model
     protected function casts(): array
     {
         return [
-            'type' => TypeTicket::class,
             'priorite' => PrioriteTicket::class,
             'statut' => StatutTicket::class,
             'createur_type' => TypeActeur::class,
@@ -50,6 +48,12 @@ class Ticket extends Model
     public function getRouteKeyName(): string
     {
         return 'reference';
+    }
+
+    /** @return BelongsTo<TypeTicket, $this> */
+    public function typeTicket(): BelongsTo
+    {
+        return $this->belongsTo(TypeTicket::class, 'type', 'code');
     }
 
     /** @return BelongsTo<Application, $this> */

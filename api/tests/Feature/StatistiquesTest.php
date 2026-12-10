@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Ticket;
 use Carbon\CarbonImmutable;
 
@@ -105,10 +104,10 @@ it('accepte une période personnalisée', function () {
 
 it('répartit les tickets ouverts par application et par type', function () {
     application('ANCIENNE', 'ANC', active: false);
-    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => TypeTicket::Bug]);
-    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => TypeTicket::Bug]);
-    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => TypeTicket::Nouveaute, 'application_id' => $this->guides->id]);
-    ticketDate('2026-12-01', StatutTicket::Fait, '2026-12-02', ['type' => TypeTicket::Amelioration]);
+    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => 'bug']);
+    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => 'bug']);
+    ticketDate('2026-12-01', StatutTicket::AFaire, null, ['type' => 'nouveaute', 'application_id' => $this->guides->id]);
+    ticketDate('2026-12-01', StatutTicket::Fait, '2026-12-02', ['type' => 'amelioration']);
     connecte('membre');
 
     $this->getJson('/api/v1/stats')
@@ -117,9 +116,9 @@ it('répartit les tickets ouverts par application et par type', function () {
             ['code' => 'GUIDES', 'nom' => 'Application GUIDES', 'total' => 1],
         ])
         ->assertJsonPath('data.repartition.par_type', [
-            ['type' => 'bug', 'total' => 2],
-            ['type' => 'amelioration', 'total' => 0],
-            ['type' => 'nouveaute', 'total' => 1],
+            ['type' => 'bug', 'libelle' => 'Bug', 'couleur' => '#DC2626', 'total' => 2],
+            ['type' => 'amelioration', 'libelle' => 'Amélioration', 'couleur' => '#2563EB', 'total' => 0],
+            ['type' => 'nouveaute', 'libelle' => 'Nouvelle fonctionnalité', 'couleur' => '#059669', 'total' => 1],
         ]);
 });
 

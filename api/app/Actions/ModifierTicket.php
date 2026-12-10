@@ -4,7 +4,6 @@ namespace App\Actions;
 
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Application;
 use App\Models\Ticket;
 use App\Services\JournalHistorique;
@@ -42,7 +41,7 @@ class ModifierTicket
                 }
             }
             if (isset($donnees['type'])) {
-                $ticket->type = TypeTicket::from($donnees['type']);
+                $ticket->type = $donnees['type'];
             }
             if (isset($donnees['priorite'])) {
                 $ticket->priorite = PrioriteTicket::from($donnees['priorite']);
@@ -85,7 +84,7 @@ class ModifierTicket
         return [
             'titre' => $ticket->titre,
             'description' => $ticket->description,
-            'type' => $this->texte($ticket->type),
+            'type' => $ticket->type,
             'priorite' => $this->texte($ticket->priorite),
             'estimation_heures' => $ticket->estimation_heures,
             'statut' => $this->texte($ticket->statut),

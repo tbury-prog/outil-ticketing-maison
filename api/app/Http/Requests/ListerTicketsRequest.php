@@ -35,7 +35,7 @@ class ListerTicketsRequest extends FormRequest
             'statut' => ['sometimes', 'array'],
             'statut.*' => ['string', 'in:a_trier,a_faire,en_cours,en_test,fait,refuse'],
             'type' => ['sometimes', 'array'],
-            'type.*' => ['string', 'in:bug,amelioration,nouveaute'],
+            'type.*' => ['string', 'max:30'],
             'priorite' => ['sometimes', 'array'],
             'priorite.*' => ['string', 'in:basse,normale,haute'],
             // Id d'un utilisateur, ou « aucun » pour les tickets non assignés.

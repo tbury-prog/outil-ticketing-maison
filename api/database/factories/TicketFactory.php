@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
 use App\Enums\TypeActeur;
-use App\Enums\TypeTicket;
 use App\Models\Application;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,7 +23,8 @@ class TicketFactory extends Factory
             'application_id' => Application::factory(),
             'titre' => fake()->sentence(6),
             'description' => fake()->paragraph(),
-            'type' => fake()->randomElement(TypeTicket::cases()),
+            // Types de départ, créés par la migration des types.
+            'type' => fake()->randomElement(['bug', 'amelioration', 'nouveaute']),
             'priorite' => PrioriteTicket::Normale,
             'statut' => StatutTicket::AFaire,
             'position' => 0,

@@ -2,7 +2,6 @@
 
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Categorie;
 use App\Models\Ticket;
 use App\Models\Utilisateur;
@@ -42,7 +41,7 @@ it('exporte toutes les colonnes du § 11, en-tête figé avec filtres automatiqu
         'categorie_id' => $fiche->id,
         'titre' => 'SIRET obligatoire',
         'description' => "Ligne 1\nLigne 2",
-        'type' => TypeTicket::Amelioration,
+        'type' => 'amelioration',
         'priorite' => PrioriteTicket::Haute,
         'estimation_heures' => 2.5,
         'statut' => StatutTicket::Fait,
@@ -84,11 +83,11 @@ it('nomme le fichier tickets_AAAA-MM-JJ.xlsx, à la date de Paris', function () 
 });
 
 it('reprend les filtres et le tri de la liste, sans pagination', function () {
-    Ticket::factory()->count(3)->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Bug]);
-    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Bug, 'statut' => StatutTicket::Fait]);
-    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Nouveaute]);
-    Ticket::factory()->create(['application_id' => $this->guides->id, 'type' => TypeTicket::Bug]);
-    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Bug])->delete();
+    Ticket::factory()->count(3)->create(['application_id' => $this->crm->id, 'type' => 'bug']);
+    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => 'bug', 'statut' => StatutTicket::Fait]);
+    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => 'nouveaute']);
+    Ticket::factory()->create(['application_id' => $this->guides->id, 'type' => 'bug']);
+    Ticket::factory()->create(['application_id' => $this->crm->id, 'type' => 'bug'])->delete();
     connecte('membre');
 
     $lignes = lignes(feuilleExport('/api/v1/export.xlsx?application=CRM&type=bug&ouverts=1&sort=reference&per_page=1'));

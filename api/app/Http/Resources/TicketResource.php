@@ -23,7 +23,7 @@ class TicketResource extends JsonResource
             'reference' => $this->reference,
             'titre' => $this->titre,
             'description' => $this->description,
-            'type' => $this->type->value,
+            'type' => $this->type,
             'priorite' => $this->priorite->value,
             'estimation_heures' => $this->estimation_heures === null ? null : (float) $this->estimation_heures,
             'statut' => $this->statut->value,

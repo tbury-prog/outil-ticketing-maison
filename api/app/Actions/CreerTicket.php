@@ -4,7 +4,6 @@ namespace App\Actions;
 
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Events\TicketCree;
 use App\Models\Application;
 use App\Models\Ticket;
@@ -40,7 +39,7 @@ class CreerTicket
                 'categorie_id' => $donnees['categorie_id'] ?? null,
                 'titre' => $donnees['titre'],
                 'description' => $donnees['description'] ?? null,
-                'type' => TypeTicket::from($donnees['type']),
+                'type' => $donnees['type'],
                 'priorite' => PrioriteTicket::from($donnees['priorite'] ?? PrioriteTicket::Normale->value),
                 'createur_type' => $acteur->type,
                 'createur_id' => $acteur->id,

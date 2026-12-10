@@ -26,7 +26,7 @@ class DiffuseurWebhooks
         $this->diffuser(EvenementWebhook::TicketCree, $ticket, $this->ticket($ticket) + [
             'application' => $ticket->application->code,
             'titre' => $ticket->titre,
-            'type' => $ticket->type->value,
+            'type' => $ticket->type,
             'created_at' => Iso::date($ticket->created_at),
         ]);
     }

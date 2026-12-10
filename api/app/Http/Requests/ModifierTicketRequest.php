@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Application;
 use App\Models\Ticket;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,7 +34,10 @@ class ModifierTicketRequest extends FormRequest
         return [
             'titre' => ['sometimes', 'required', 'string', 'max:200'],
             'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
-            'type' => ['sometimes', 'required', Rule::enum(TypeTicket::class)],
+            // Un type actif, ou le type actuel du ticket même s'il a été désactivé depuis.
+            'type' => ['sometimes', 'required', 'string', Rule::exists('types_ticket', 'code')->where(
+                fn ($q) => $q->where('active', true)->orWhere('code', $this->ticket()->type)
+            )],
             'priorite' => ['sometimes', 'required', Rule::enum(PrioriteTicket::class)],
             'statut' => ['sometimes', 'required', Rule::enum(StatutTicket::class)],
             'estimation_heures' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999.5', 'multiple_of:0.5'],

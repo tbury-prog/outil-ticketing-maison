@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\HistoriqueController;
 use App\Http\Controllers\Api\StatistiquesController;
 use App\Http\Controllers\Api\TicketController;
+use App\Http\Controllers\Api\TypeTicketController;
 use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,6 +63,11 @@ Route::prefix('v1')->group(function () {
         Route::post('categories', [CategorieController::class, 'store']);
         Route::patch('categories/{categorie}', [CategorieController::class, 'update']);
         Route::delete('categories/{categorie}', [CategorieController::class, 'destroy']);
+
+        Route::get('types', [TypeTicketController::class, 'index']);
+        Route::post('types', [TypeTicketController::class, 'store']);
+        Route::patch('types/{type}', [TypeTicketController::class, 'update']);
+        Route::delete('types/{type}', [TypeTicketController::class, 'destroy']);
 
         // Administration (§ 12.7) : admins de l'équipe uniquement
         Route::prefix('admin')->middleware('can:administrer')->group(function () {

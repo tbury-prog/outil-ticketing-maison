@@ -3,7 +3,6 @@
 use App\Enums\Ability;
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Categorie;
 use App\Models\Ticket;
 use App\Models\Utilisateur;
@@ -40,10 +39,10 @@ it('pagine par 50 par défaut et 100 au maximum', function () {
 });
 
 it('filtre par application, statut (multiple), type, priorité et « ouverts »', function () {
-    Ticket::factory()->statut(StatutTicket::AFaire)->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Bug, 'priorite' => PrioriteTicket::Haute]);   // CRM-1
-    Ticket::factory()->statut(StatutTicket::EnCours)->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Nouveaute]);                                   // CRM-2
-    Ticket::factory()->statut(StatutTicket::Fait)->create(['application_id' => $this->crm->id, 'type' => TypeTicket::Bug]);                                              // CRM-3
-    Ticket::factory()->statut(StatutTicket::AFaire)->create(['application_id' => $this->guides->id, 'type' => TypeTicket::Bug]);                                       // GUI-1
+    Ticket::factory()->statut(StatutTicket::AFaire)->create(['application_id' => $this->crm->id, 'type' => 'bug', 'priorite' => PrioriteTicket::Haute]);   // CRM-1
+    Ticket::factory()->statut(StatutTicket::EnCours)->create(['application_id' => $this->crm->id, 'type' => 'nouveaute']);                                   // CRM-2
+    Ticket::factory()->statut(StatutTicket::Fait)->create(['application_id' => $this->crm->id, 'type' => 'bug']);                                              // CRM-3
+    Ticket::factory()->statut(StatutTicket::AFaire)->create(['application_id' => $this->guides->id, 'type' => 'bug']);                                       // GUI-1
     connecte('membre');
 
     expect(references($this->getJson('/api/v1/tickets?application=GUIDES')))->toBe(['GUI-1']);

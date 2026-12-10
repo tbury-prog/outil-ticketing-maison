@@ -28,7 +28,7 @@ class TicketPublicResource extends JsonResource
             'reference' => $this->reference,
             'titre' => $this->titre,
             'description' => $this->when($this->avecDescription, $this->description),
-            'type' => $this->type->value,
+            'type' => $this->type,
             'statut_public' => $statutPublic->value,
             'etape' => $statutPublic->etape(),
             'created_at' => Iso::date($this->created_at),

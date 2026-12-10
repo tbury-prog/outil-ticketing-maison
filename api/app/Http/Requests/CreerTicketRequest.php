@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\PrioriteTicket;
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Application;
 use App\Models\Service;
 use App\Models\Ticket;
@@ -39,7 +38,8 @@ class CreerTicketRequest extends FormRequest
             'application' => [$this->parService() ? 'nullable' : 'required', 'string', Rule::exists('applications', 'code')->where('active', true)],
             'titre' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:20000'],
-            'type' => ['required', Rule::enum(TypeTicket::class)],
+            // Code d'un type actif (GET /types).
+            'type' => ['required', 'string', Rule::exists('types_ticket', 'code')->where('active', true)],
             'priorite' => ['nullable', Rule::enum(PrioriteTicket::class)],
             'categorie_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('active', true)],
             'demandeur' => [$this->parService() ? 'required' : 'nullable', 'array:id,nom,email'],

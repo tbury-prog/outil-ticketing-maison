@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Enums\StatutTicket;
-use App\Enums\TypeTicket;
 use App\Models\Application;
 use App\Models\Ticket;
+use App\Models\TypeTicket;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +142,8 @@ class StatistiquesTickets
 
     /**
      * @param  Builder<Ticket>  $ouverts
-     * @return list<array{type: string, total: int}>
+     *                                    Tous les types actifs (même à 0), et les types désactivés qui ont encore des tickets ouverts.
+     * @return list<array{type: string, libelle: string, couleur: string, total: int}>
      */
     private function parType(Builder $ouverts): array
     {
@@ -151,10 +152,19 @@ class StatistiquesTickets
             ->groupBy('type')
             ->pluck('total', 'type');
 
-        return array_map(
-            fn (TypeTicket $type) => ['type' => $type->value, 'total' => (int) ($totaux[$type->value] ?? 0)],
-            TypeTicket::cases(),
-        );
+        return TypeTicket::query()
+            ->where(fn (Builder $q) => $q->where('active', true)->orWhereIn('code', $totaux->keys()))
+            ->orderBy('ordre')
+            ->orderBy('libelle')
+            ->get()
+            ->map(fn (TypeTicket $t) => [
+                'type' => $t->code,
+                'libelle' => $t->libelle,
+                'couleur' => $t->couleur,
+                'total' => (int) ($totaux[$t->code] ?? 0),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

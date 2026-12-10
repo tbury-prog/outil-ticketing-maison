@@ -70,7 +70,7 @@ class TicketsExport implements FromQuery, ShouldAutoSize, WithColumnFormatting, 
     /** @return Builder<Ticket> */
     public function query(): Builder
     {
-        return $this->requete->with(['application', 'categorie.parent', 'assigne']);
+        return $this->requete->with(['application', 'categorie.parent', 'assigne', 'typeTicket']);
     }
 
     /** @return list<string> */
@@ -92,7 +92,7 @@ class TicketsExport implements FromQuery, ShouldAutoSize, WithColumnFormatting, 
             'application' => $ticket->application->nom,
             'categorie' => $categorie?->parent?->nom ?? $categorie?->nom,
             'sous_categorie' => $categorie?->parent ? $categorie->nom : null,
-            'type' => $ticket->type->libelle(),
+            'type' => $ticket->typeTicket?->libelle ?? $ticket->type,
             'priorite' => $ticket->priorite->libelle(),
             'estimation' => $ticket->estimation_heures === null ? null : (float) $ticket->estimation_heures,
             'statut' => $ticket->statut->libelle(),
