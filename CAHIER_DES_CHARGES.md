@@ -702,3 +702,32 @@ Choix techniques à valider avec le tuteur :
 9. **Bouton « Exporter Excel »** présent mais désactivé jusqu'au lot 3.
 10. **En-têtes de sécurité** (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) posés par le serveur
     de développement ; la politique CSP complète sera posée par le serveur de production au lot 6.
+
+### 18.4 Lot 3 — export et statistiques (10/12/2026)
+
+Validés par Tom :
+
+1. **Colonnes de l'export :** l'export reprend les colonnes affichées dans la liste (comme l'annonce la maquette),
+   au moyen du paramètre `colonnes` de `GET /export.xlsx`. La référence et le titre sont toujours présents, et
+   l'ordre est celui du § 11. La colonne « Catégorie » de la liste donne les deux colonnes « Catégorie » et
+   « Sous-catégorie » du § 11. Sans `colonnes` (appel direct à l'API), le fichier contient les 16 colonnes du § 11.
+2. **Sélecteur de période :** 3, 6 (par défaut) ou 12 derniers mois, année en cours, ou période personnalisée
+   (dates du / au). La période et l'application choisies sont conservées dans l'URL.
+3. **Export PDF et envoi mensuel par e-mail :** boutons non affichés ; à faire en fin de projet si le temps le permet.
+4. **Série « Terminés » de l'histogramme :** tickets `fait` uniquement, comme la tuile « Terminés ce mois-ci ».
+
+Choix techniques à valider avec le tuteur :
+
+5. **Indicateurs et période :** seuls le délai moyen et l'histogramme dépendent de la période choisie. Tickets ouverts,
+   temps restant, répartition et plus anciens décrivent la situation actuelle ; « Terminés ce mois-ci » porte
+   toujours sur le mois en cours. Le filtre par application s'applique à tout.
+6. **Mois et dates à l'heure de Paris** (`TICKETS_FUSEAU`) : un ticket créé le 1er à 0 h 30 compte pour ce mois,
+   même s'il est enregistré la veille en UTC. Les dates de l'export sont de vraies dates Excel (format
+   `jj/mm/aaaa hh:mm`), l'estimation un nombre.
+7. **Période :** 36 mois au plus. « Délai moyen » vaut `null` (affiché « — ») s'il n'y a aucun ticket fait sur la période.
+   « Ouvert depuis » est compté en jours entiers depuis la création.
+8. **Répartition :** les barres représentent la part des tickets ouverts. Toutes les applications actives sont
+   listées (même à 0), ainsi que les applications désactivées qui ont encore des tickets ouverts.
+9. **Accès :** export et statistiques sont réservés à l'équipe (lecteur compris) ; un service reçoit 403.
+10. **Données de démonstration :** en local, `DemoHistoriqueSeeder` ajoute des tickets antidatés sur 6 mois.
+
