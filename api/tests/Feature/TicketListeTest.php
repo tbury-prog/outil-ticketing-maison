@@ -28,7 +28,7 @@ it('pagine au format du § 8.1', function () {
     $this->getJson('/api/v1/tickets?per_page=2&page=2')
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('meta', ['page' => 2, 'per_page' => 2, 'total' => 3])
+        ->assertJsonPath('meta', ['page' => 2, 'per_page' => 2, 'total' => 3, 'estimation_heures' => 0])
         ->assertJsonMissingPath('links');
 });
 

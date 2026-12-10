@@ -24,6 +24,18 @@ class FiltreTickets
         'statut' => 'tickets.statut',
         'estimation_heures' => 'tickets.estimation_heures',
         'position' => 'tickets.position',
+        'demandeur' => 'tickets.demandeur_nom',
+    ];
+
+    /**
+     * Tris sur une donnée liée (pour « Grouper par » dans la liste) : sous-requêtes
+     * qui renvoient le nom de l'application, de la catégorie (parente si c'est
+     * une sous-catégorie) ou de l'assigné.
+     */
+    private const TRIS_LIES = [
+        'application' => '(SELECT a.nom FROM applications a WHERE a.id = tickets.application_id)',
+        'categorie' => '(SELECT COALESCE(p.nom, c.nom) FROM categories c LEFT JOIN categories p ON p.id = c.parent_id WHERE c.id = tickets.categorie_id)',
+        'assigne' => '(SELECT u.nom FROM utilisateurs u WHERE u.id = tickets.assigne_id)',
     ];
 
     public const TRI_PAR_DEFAUT = '-created_at';
@@ -63,6 +75,10 @@ class FiltreTickets
                 ->pluck('id');
             $requete->whereIn('categorie_id', $ids);
         }
+        if (isset($filtres['termine_depuis'])) {
+            // Tickets terminés depuis cette date (colonnes Fait et Refusé du Kanban : 30 derniers jours).
+            $requete->where('termine_le', '>=', $filtres['termine_depuis'].' 00:00:00');
+        }
         if (isset($filtres['q']) && trim($filtres['q']) !== '') {
             $motif = '%'.addcslashes(trim($filtres['q']), '%_\\').'%';
             $requete->where(fn (Builder $q) => $q
@@ -93,6 +109,8 @@ class FiltreTickets
             if ($champ === 'reference') {
                 $requete->orderByRaw("SUBSTRING_INDEX(tickets.reference, '-', 1) {$sens}")
                     ->orderByRaw("CAST(SUBSTRING_INDEX(tickets.reference, '-', -1) AS UNSIGNED) {$sens}");
+            } elseif (isset(self::TRIS_LIES[$champ])) {
+                $requete->orderByRaw(self::TRIS_LIES[$champ].' '.$sens);
             } elseif (isset(self::TRIS[$champ])) {
                 $requete->orderBy(self::TRIS[$champ], $sens);
             }
