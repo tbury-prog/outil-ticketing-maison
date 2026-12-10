@@ -8,6 +8,12 @@ return [
     /* Requêtes autorisées par minute et par utilisateur de l'interface équipe. */
     'limite_debit_equipe' => (int) env('API_RATE_LIMIT_EQUIPE', 600),
 
+    /*
+    | Fuseau des dates affichées à l'équipe (export Excel, mois des statistiques).
+    | Les dates restent enregistrées en UTC.
+    */
+    'fuseau' => env('TICKETS_FUSEAU', 'Europe/Paris'),
+
     /* Pagination de l'API (§ 8.1). */
     'pagination' => [
         'par_defaut' => 50,
