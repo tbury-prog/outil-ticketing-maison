@@ -18,7 +18,9 @@ return [
     | Webhooks : URL en http:// acceptées (développement). En production, seul
     | https:// est accepté. Par défaut : vrai en environnement local uniquement.
     */
-    'webhooks_http_autorise' => (bool) env('WEBHOOKS_HTTP_AUTORISE', env('APP_ENV') === 'local'),
+    'webhooks_http_autorise' => in_array(env('WEBHOOKS_HTTP_AUTORISE'), [null, ''], true)
+        ? env('APP_ENV') === 'local'
+        : (bool) env('WEBHOOKS_HTTP_AUTORISE'),
 
     /* Pagination de l'API (§ 8.1). */
     'pagination' => [
