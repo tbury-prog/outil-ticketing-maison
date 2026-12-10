@@ -55,6 +55,9 @@ async function deconnecter(): Promise<void> {
 
 		<div v-if="session.utilisateur" class="compte">
 			<span class="nom">{{ session.utilisateur.nom }}</span>
+			<RouterLink :to="{ name: 'mon-compte' }" class="lien-compte"
+				>Mon mot de passe</RouterLink
+			>
 			<button type="button" class="bouton deconnexion" @click="deconnecter">
 				Se déconnecter
 			</button>
@@ -134,6 +137,18 @@ async function deconnecter(): Promise<void> {
 	margin-bottom: 8px;
 	color: var(--texte-2);
 	font-weight: 500;
+}
+.lien-compte {
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	margin-bottom: 8px;
+	color: var(--texte-2);
+	font-size: 14px;
+}
+.lien-compte.router-link-active {
+	color: var(--primaire-fonce);
+	font-weight: 600;
 }
 .deconnexion {
 	width: 100%;

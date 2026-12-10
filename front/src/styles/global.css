@@ -216,3 +216,65 @@ textarea.champ {
 	font-size: 13px;
 	font-weight: 600;
 }
+
+/* Tableaux simples (administration) */
+.table-simple {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.table-simple th,
+.table-simple td {
+	padding: 10px 12px;
+	border-bottom: 1px solid #f0f1f3;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.table-simple th {
+	color: var(--texte-2);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.table-simple .a-droite {
+	text-align: right;
+}
+
+/* Étiquette d'état (Actif, Désactivé, Livrée…) */
+.etiquette {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #f3f4f6;
+	color: var(--texte-2);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.etiquette.succes {
+	background: var(--succes-fond);
+	color: var(--succes);
+}
+
+.etiquette.danger {
+	background: var(--danger-fond);
+	color: var(--danger);
+}
+
+.etiquette.attente {
+	background: #fffbeb;
+	color: #b45309;
+}
+
+.bouton-petit {
+	min-height: 32px;
+	padding: 0 10px;
+	font-size: 13px;
+}
+
+.texte-secondaire {
+	color: var(--texte-3);
+	font-size: 13px;
+}

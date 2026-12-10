@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ChangerMotDePasseRequest;
 use App\Http\Requests\ConnexionRequest;
 use App\Http\Resources\UtilisateurResource;
 use App\Models\Utilisateur;
+use App\Services\GestionUtilisateurs;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -59,5 +61,21 @@ class AuthController extends Controller
         abort_unless($utilisateur instanceof Utilisateur, 403, 'Réservé aux utilisateurs de l\'équipe.');
 
         return new UtilisateurResource($utilisateur);
+    }
+
+    /**
+     * Changer son mot de passe.
+     *
+     * 12 caractères au moins. Les autres sessions de l'utilisateur sont fermées.
+     */
+    public function motDePasse(ChangerMotDePasseRequest $request, GestionUtilisateurs $gestion): Response
+    {
+        $gestion->changerMotDePasse(
+            $request->user(),
+            $request->validated('mot_de_passe'),
+            $request->hasSession() ? $request->session()->getId() : null,
+        );
+
+        return response()->noContent();
     }
 }

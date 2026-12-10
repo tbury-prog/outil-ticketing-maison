@@ -30,5 +30,12 @@ export const useReferentielsStore = defineStore('referentiels', () => {
 		return categoriesParApplication.value[application]
 	}
 
-	return { applications, membres, categoriesParApplication, charger, categories }
+	/** Après une modification dans l'administration : tout sera relu de l'API. */
+	async function recharger(): Promise<void> {
+		chargement = null
+		categoriesParApplication.value = {}
+		await charger()
+	}
+
+	return { applications, membres, categoriesParApplication, charger, categories, recharger }
 })

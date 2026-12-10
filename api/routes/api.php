@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\JetonAdminController;
+use App\Http\Controllers\Api\Admin\ServiceAdminController;
+use App\Http\Controllers\Api\Admin\UtilisateurAdminController;
+use App\Http\Controllers\Api\Admin\WebhookAdminController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategorieController;
@@ -23,6 +27,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'acteur.actif', 'throttle:api'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
+        Route::put('auth/mot-de-passe', [AuthController::class, 'motDePasse']);
         Route::get('utilisateurs', [UtilisateurController::class, 'index']);
 
         // Tickets
@@ -57,5 +62,30 @@ Route::prefix('v1')->group(function () {
         Route::post('categories', [CategorieController::class, 'store']);
         Route::patch('categories/{categorie}', [CategorieController::class, 'update']);
         Route::delete('categories/{categorie}', [CategorieController::class, 'destroy']);
+
+        // Administration (§ 12.7) : admins de l'équipe uniquement
+        Route::prefix('admin')->middleware('can:administrer')->group(function () {
+            Route::get('utilisateurs', [UtilisateurAdminController::class, 'index']);
+            Route::post('utilisateurs', [UtilisateurAdminController::class, 'store']);
+            Route::patch('utilisateurs/{utilisateur}', [UtilisateurAdminController::class, 'update']);
+            Route::delete('utilisateurs/{utilisateur}', [UtilisateurAdminController::class, 'destroy']);
+            Route::post('utilisateurs/{utilisateur}/mot-de-passe', [UtilisateurAdminController::class, 'motDePasse']);
+
+            Route::get('services', [ServiceAdminController::class, 'index']);
+            Route::post('services', [ServiceAdminController::class, 'store']);
+            Route::patch('services/{service}', [ServiceAdminController::class, 'update']);
+            Route::delete('services/{service}', [ServiceAdminController::class, 'destroy']);
+            Route::get('services/{service}/jetons', [JetonAdminController::class, 'index']);
+            Route::post('services/{service}/jetons', [JetonAdminController::class, 'store']);
+            Route::delete('services/{service}/jetons/{jeton}', [JetonAdminController::class, 'destroy'])->whereNumber('jeton');
+
+            Route::get('webhooks', [WebhookAdminController::class, 'index']);
+            Route::post('webhooks', [WebhookAdminController::class, 'store']);
+            Route::patch('webhooks/{webhook}', [WebhookAdminController::class, 'update']);
+            Route::delete('webhooks/{webhook}', [WebhookAdminController::class, 'destroy']);
+            Route::post('webhooks/{webhook}/secret', [WebhookAdminController::class, 'secret']);
+            Route::get('webhooks/{webhook}/livraisons', [WebhookAdminController::class, 'livraisons']);
+            Route::post('webhooks/{webhook}/livraisons/{livraison}/renvoyer', [WebhookAdminController::class, 'renvoyer'])->scopeBindings();
+        });
     });
 });

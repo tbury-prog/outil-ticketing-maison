@@ -731,3 +731,42 @@ Choix techniques à valider avec le tuteur :
 9. **Accès :** export et statistiques sont réservés à l'équipe (lecteur compris) ; un service reçoit 403.
 10. **Données de démonstration :** en local, `DemoHistoriqueSeeder` ajoute des tickets antidatés sur 6 mois.
 
+
+### 18.5 Lot 4 — services, webhooks et administration (10/12/2026)
+
+Validés par Tom :
+
+1. **Secret des webhooks :** généré par le serveur (64 caractères hexadécimaux), affiché une seule fois à la
+   création ou à la régénération, puis stocké chiffré (la colonne `secret` passe en `text`, le chiffré étant plus long).
+   Il ne figure jamais dans les réponses de l'API ensuite.
+2. **Nouvelles tentatives :** 6 envois au plus, soit l'envoi initial et 5 reprises après 1 min, 5 min, 30 min, 2 h
+   et 6 h. Un envoi réussit sur une réponse 2xx dans un délai de 10 s ; les redirections ne sont pas suivies.
+3. **Comptes :** l'admin ne saisit pas de mot de passe. Un mot de passe de 16 caractères est généré et affiché
+   une seule fois (création et réinitialisation). Chacun change le sien dans « Mon mot de passe »
+   (`PUT /auth/mot-de-passe` : mot de passe actuel, 12 caractères au moins, différent de l'actuel).
+4. **URL des webhooks :** HTTPS obligatoire, HTTP accepté seulement en environnement `local`
+   (`WEBHOOKS_HTTP_AUTORISE` pour forcer l'un ou l'autre).
+
+Choix techniques à valider avec le tuteur :
+
+5. **Garde-fous des admins :** un admin ne peut ni se désactiver ni changer son propre rôle, et la dernière
+   personne admin active ne peut pas être rétrogradée ni désactivée. Désactiver un compte ferme ses sessions.
+6. **Pas de suppression des comptes et des services :** `DELETE /admin/utilisateurs/{id}` et
+   `DELETE /admin/services/{id}` les désactivent, pour garder l'historique et la source des tickets. Un service
+   désactivé ne peut plus appeler l'API et ses webhooks ne reçoivent plus rien. Un webhook, lui, se supprime
+   avec son journal. Une clé d'API se révoque (suppression du jeton).
+7. **Destinataires :** un webhook sans service reçoit les événements de tous les tickets. Un webhook rattaché
+   à un service ne reçoit que les tickets de la source de ce service.
+8. **Charge utile** `{ evenement, date, data }`. `data` contient toujours `reference`, `source`,
+   `demandeur_externe_id`, `statut` et `statut_public`.
+   - `ticket.cree` ajoute `application`, `titre`, `type` et `created_at`.
+   - `ticket.statut_change` ajoute `ancien_statut` et `ancien_statut_public`.
+   - `commentaire.public_ajoute` ajoute le commentaire, signé « Équipe » s'il vient d'un membre (§ 7).
+
+   Signature : en-tête `X-Tickets-Signature: sha256=<HMAC-SHA256 du corps brut>`. L'événement est aussi
+   dans l'en-tête `X-Tickets-Evenement`.
+9. **Journal :** chaque envoi est une livraison (état livrée, en attente ou échec, code HTTP, nombre de
+   tentatives, dernière erreur, charge utile). « Renvoyer » crée une nouvelle livraison avec la même charge
+   utile, plutôt que de modifier l'ancienne ; c'est impossible si le webhook est désactivé.
+10. **Stockage JSON :** MySQL réordonne les clés des colonnes JSON. La charge utile relue peut donc avoir ses clés
+    dans un autre ordre ; la signature porte sur le corps réellement envoyé.

@@ -7,9 +7,9 @@ use App\Models\Service;
 use Illuminate\Console\Command;
 
 /**
- * Crée une clé d'API pour un service. Outil d'exploitation en attendant
- * l'écran d'administration des services (lot 4). Le jeton n'est affiché
- * qu'une fois : seul son hachage est stocké.
+ * Crée une clé d'API pour un service, en ligne de commande (exploitation,
+ * scripts). L'écran Administration › Services fait de même. Le jeton n'est
+ * affiché qu'une fois : seul son hachage est stocké.
  */
 class CreerJeton extends Command
 {

@@ -14,7 +14,7 @@ de l'équipe et des utilisateurs du CRM, avec un Kanban, une liste exportable, d
 | 1. Socle API | Laravel, migrations, authentification, tickets, catégories, commentaires, historique, vue publique, OpenAPI | ✅ fait |
 | 2. Interface équipe | Vue 3 : Kanban, liste, détail | ✅ fait |
 | 3. Export et stats | `/export.xlsx`, `/stats`, écran Statistiques | ✅ fait |
-| 4. Services et webhooks | Administration, webhooks signés | à faire |
+| 4. Services et webhooks | Administration (comptes, référentiels, services et clés, webhooks), webhooks signés | ✅ fait |
 | 5. Intégration au CRM | Dans le dépôt du CRM | à faire |
 | 6. Mise en production | Docker de production, HTTPS, sauvegardes | à faire |
 
@@ -98,8 +98,15 @@ sur les 6 derniers mois pour que le tableau de bord ait quelque chose à montrer
 puis `POST /api/v1/auth/login`. L'origine du front est définie par `FRONTEND_URL` et
 `SANCTUM_STATEFUL_DOMAINS` dans `api/.env`.
 
+**Administration** (admins uniquement, menu « Paramètres ») : comptes de l'équipe, applications et
+catégories, services et clés d'API, webhooks. Un compte créé reçoit un mot de passe généré, affiché
+une seule fois ; chacun le change ensuite depuis « Mon mot de passe » (barre latérale). Un admin ne peut
+ni se désactiver ni retirer son propre rôle, et il reste toujours au moins un admin actif.
+Comptes et services ne se suppriment pas : ils se désactivent.
+
 **Services** (CRM, Guides…) : jeton Sanctum dans l'en-tête `Authorization: Bearer <jeton>`.
-En attendant l'écran d'administration (lot 4), un jeton se crée en ligne de commande :
+Les clés se créent dans *Paramètres › Services et clés d'API* (affichées une seule fois, seul leur
+hachage est stocké). Elles peuvent aussi se créer en ligne de commande :
 
 ```bash
 php artisan tickets:creer-jeton crm
@@ -108,6 +115,29 @@ php artisan tickets:creer-jeton crm --ability=tickets:read --ability=tickets:cre
 ```
 
 Le jeton n'est affiché qu'une fois (seul son hachage est stocké).
+
+## Webhooks
+
+Un webhook (*Paramètres › Webhooks*) reçoit en `POST` un JSON `{ "evenement", "date", "data" }` pour les
+événements choisis : `ticket.cree`, `ticket.statut_change`, `commentaire.public_ajoute`. Limité à un service,
+il ne reçoit que les tickets de la source de ce service.
+
+- Les envois passent par la file d'attente : le `worker` du `docker-compose.yml` (ou
+  `php artisan queue:work`) doit tourner.
+- En cas d'échec (réponse non 2xx, délai de 10 s dépassé), 5 nouvelles tentatives sont faites après
+  1 min, 5 min, 30 min, 2 h et 6 h. Le journal de chaque webhook montre les envois, l'erreur et la
+  charge utile ; « Renvoyer » crée un nouvel envoi.
+- L'URL doit être en HTTPS, sauf en environnement `local` (voir `WEBHOOKS_HTTP_AUTORISE`).
+
+Chaque appel est signé : l'en-tête `X-Tickets-Signature: sha256=<hex>` contient le HMAC-SHA256 du corps
+brut de la requête, avec le secret du webhook (affiché une seule fois, régénérable). Côté récepteur :
+
+```php
+$attendu = 'sha256='.hash_hmac('sha256', $request->getContent(), env('TICKETS_WEBHOOK_SECRET'));
+abort_unless(hash_equals($attendu, (string) $request->header('X-Tickets-Signature')), 401);
+```
+
+L'en-tête `X-Tickets-Evenement` reprend le nom de l'événement.
 
 ## Exemple d'appel d'un service
 
@@ -141,7 +171,8 @@ npm run type-check         # vérification des types (vue-tsc)
 npm run lint               # oxlint + ESLint (v-html interdit)
 npm run format             # Prettier
 # Parcours de bout en bout (Playwright) : l'API et la base seedée doivent tourner.
-# Le test crée de vrais tickets : à lancer sur une base de développement uniquement.
+# Les tests créent de vrais tickets, comptes et services (désactivés ensuite) :
+# à lancer sur une base de développement uniquement.
 npx playwright install chromium   # la première fois
 E2E_EMAIL=tom@tickets.local E2E_MOT_DE_PASSE=<mot de passe du seeder> npm run test:e2e
 ```
@@ -156,7 +187,7 @@ Toute la configuration passe par les fichiers `.env` (jamais de secret dans le c
 | Fichier | Contenu |
 |---|---|
 | `.env` (racine) | identifiants de la base MySQL du `docker-compose.yml` |
-| `api/.env` | configuration Laravel : base, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `API_RATE_LIMIT` (60 req/min par jeton de service), `API_RATE_LIMIT_EQUIPE` (600 req/min par membre de l'équipe), `SEED_MOT_DE_PASSE` |
+| `api/.env` | configuration Laravel : base, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `API_RATE_LIMIT` (60 req/min par jeton de service), `API_RATE_LIMIT_EQUIPE` (600 req/min par membre de l'équipe), `SEED_MOT_DE_PASSE`, `TICKETS_FUSEAU` (Europe/Paris), `WEBHOOKS_HTTP_AUTORISE` (URL de webhook en `http://` permises ; vide = seulement en `local`) |
 | `front/.env` | `API_PROXY_CIBLE` : URL de l'API pour le serveur de développement Vite |
 
 Les fichiers `.env.example` sont tenus à jour.
